@@ -1,0 +1,149 @@
+"""Test driver beside the game: reads car positions, answers with ordinary pad input (see patches/test-driver.patch).
+
+The PS2_DRIVE hook and the follow-the-leader method come from the Enthusia project. The input is also written to
+inputs.txt, so that probe.py --inputs replays the same run without this program.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+import struct
+
+# SLPM_654.34 v1.02: x, y, z in metres, pitch, heading; the player is car 0. Direction is (sin, cos) of the heading.
+CARS, STRIDE, COUNT = 0x271878, 0x90, 5
+BUTTONS = {"none": 0, "start": 1 << 3, "circle": 1 << 13, "cross": 1 << 14, "square": 1 << 15}
+
+
+class Link:
+    """One exchange per video frame over two named pipes."""
+
+    def __init__(self, folder):
+        self.commands = open(folder / "commands", "wb", 0)
+        self.replies = open(folder / "replies", "rb")
+
+    def frame(self):
+        header = self.replies.read(8)
+        return struct.unpack("<Q", header)[0] if len(header) == 8 else None
+
+    def read(self, address, size):
+        self.commands.write(b"R" + struct.pack("<II", address, size))
+        data = self.replies.read(size)
+        if len(data) != size:
+            raise EOFError("The game stopped during a memory read")
+        return data
+
+    def pad(self, buttons, stick):
+        self.commands.write(b"G" + struct.pack("<HBB", buttons, stick, 0))
+
+
+class Pilot:
+    """Follow the path that a rival has driven, slowing to a share of its speed in corners."""
+
+    def __init__(self, leader, pace, top, state=None):
+        self.leader, self.pace, self.top = leader, pace, top
+        self.s = state or {"trail": [], "speed": [], "last": None, "at": 0, "yaw": None, "slow": 0,
+                           "back": 0, "test": 0, "sign": 0}
+
+    def step(self, cars):
+        s = self.s
+        (x, _, z, _, yaw), rival = cars[0], cars[self.leader]
+        me, lead = (x, z), (rival[0], rival[2])
+        if s["last"] is None:
+            s["last"], s["yaw"], s["trail"], s["speed"] = [me, lead], yaw, [me], [99.0]
+        v = math.dist(me, s["last"][0]) * 60
+        lead_speed = math.dist(lead, s["last"][1]) * 60
+        s["last"] = [me, lead]
+        turn, s["yaw"] = math.remainder(yaw - s["yaw"], math.tau), yaw
+        trail, speed = s["trail"], s["speed"]
+        if math.dist(trail[-1], lead) > 1:
+            trail.append(lead)
+            s["moving"] = s.get("moving") or lead_speed > 25  # the standing start is no corner
+            speed.append(lead_speed if s["moving"] else 99.0)
+        if not s["sign"]:  # find out once which way the stick turns the car
+            if v > 8:
+                s["test"] += 1
+            if s["test"] == 1:
+                s["from"] = yaw
+            if s["test"] < 40:
+                return BUTTONS["cross"], 160 if s["test"] else 128, v, 0.0
+            s["sign"] = int(math.copysign(1, math.remainder(yaw - s["from"], math.tau)))
+        window = range(max(0, s["at"] - 5), min(len(trail), s["at"] + 60))
+        s["at"] = at = min(window, key=lambda i: math.dist(trail[i], me))
+        offset = math.dist(trail[at], me)
+        ahead, look = at, 7 + 0.38 * v
+        while ahead < len(trail) - 1 and math.dist(trail[ahead], me) < look:
+            ahead += 1
+        dx, dz = trail[ahead][0] - x, trail[ahead][1] - z
+        error = math.remainder(math.atan2(dx, dz) - yaw, math.tau) if math.hypot(dx, dz) > 1 else 0.0
+        limit, gone = self.top, 0.0
+        for i in range(at, len(trail) - 1):
+            limit = min(limit, math.sqrt((self.pace * speed[i]) ** 2 + 2 * 7 * max(0.0, gone - 4)))
+            gone += math.dist(trail[i], trail[i + 1])
+            if gone > 200:
+                break
+        limit = max(limit, 6.0)
+        if s["back"]:  # against a wall: reverse out with opposite lock
+            s["back"] -= 1
+            return BUTTONS["square"], 128 - int(110 * s["sign"] * math.copysign(1, error)), v, offset
+        s["slow"] = s["slow"] + 1 if v < 2 and at > 5 else 0
+        if s["slow"] > 120:
+            s["slow"], s["back"] = 0, 120
+        steer = max(-1.0, min(1.0, 1.7 * error - 6.0 * turn))
+        stick = max(0, min(255, int(128 + 127 * s["sign"] * steer)))
+        buttons = (BUTTONS["square"] if v > limit + 1.5 else
+                   BUTTONS["cross"] if v < limit and (abs(steer) < 0.5 or v < 12) else 0)
+        return buttons, stick, v, offset
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--dump", metavar="FIRST:STEP:COUNT", help="save guest RAM at these frames")
+    parser.add_argument("--hold", action="append", default=[], metavar="FRAME:BUTTON:STICK",
+                        help="fixed input from this frame on")
+    parser.add_argument("--follow", type=int, metavar="CAR", help="drive along the path of this rival, 1 to 4")
+    parser.add_argument("--pace", type=float, default=0.85, help="share of the rival's speed in corners")
+    parser.add_argument("--top", type=float, default=50, help="speed limit, m/s")
+    parser.add_argument("--until", type=int, help="stop following at this frame")
+    parser.add_argument("--tap", action="append", default=[], metavar="FRAME:BUTTON", help="press for 8 frames")
+    parser.add_argument("--save", type=int, help="write pilot.json at this frame")
+    parser.add_argument("--resume", type=Path, help="pilot.json that belongs to the loaded state")
+    args = parser.parse_args()
+    pilot = args.follow and Pilot(args.follow, args.pace, args.top,
+                                  json.loads(args.resume.read_text()) if args.resume else None)
+    taps = [(int(f), BUTTONS[b]) for f, b in (item.split(":") for item in args.tap)]
+    first, step, count = map(int, args.dump.split(":")) if args.dump else (0, 1, 0)
+    holds = sorted((int(f), BUTTONS[b], int(s)) for f, b, s in (item.split(":") for item in args.hold))
+    link = Link(args.folder)
+    held = None
+    with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "drive.txt", "w") as log:
+        while (frame := link.frame()) is not None:
+            if frame >= first and (frame - first) % step == 0 and (frame - first) // step < count:
+                (args.folder / f"ram_{frame:05d}.bin").write_bytes(link.read(0, 32 << 20))
+            now = 0, 128
+            for start, buttons, stick in holds:
+                if frame >= start:
+                    now = buttons, stick
+            if pilot and not (args.until and frame >= args.until):
+                data = link.read(CARS, STRIDE * COUNT)
+                cars = [struct.unpack_from("<5f", data, STRIDE * car) for car in range(COUNT)]
+                *now, v, offset = pilot.step(cars)
+                now = tuple(now)
+                if frame % 60 == 0:
+                    log.write(f"{frame} pos {cars[0][0]:.0f},{cars[0][1]:.0f},{cars[0][2]:.0f} km/h {v * 3.6:.0f} "
+                              f"off {offset:.1f} stick {now[1]} buttons {now[0]:04x} "
+                              f"trail {pilot.s['at']}/{len(pilot.s['trail'])} sign {pilot.s['sign']}\n")
+                    log.flush()
+                if frame == args.save:
+                    (args.folder / "pilot.json").write_text(json.dumps(pilot.s))
+            for start, buttons in taps:
+                if start <= frame < start + 8:
+                    now = now[0] | buttons, now[1]
+            link.pad(*now)
+            if now != held:
+                held = now
+                inputs.write(f"{frame} {now[0]} {now[1]}\n")
+
+
+if __name__ == "__main__":
+    main()

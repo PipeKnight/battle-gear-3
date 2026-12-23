@@ -1,7 +1,8 @@
 # Status
 
-23 December 2026. Linux x64 server, headless runner, software renderer,
-interpreted vector programs, fixed clock (1 January 2004), no memory card.
+23 December 2026. Linux x64 server, headless runner, fixed clock (1 January 2004).
+The first runs used the software renderer and interpreted vector programs; the
+driven runs below use compiled vector programs.
 
 ## Disc
 
@@ -37,8 +38,23 @@ are data among the code or real instructions is not established.
 - A cold boot with the same input gave the same 110 pictures and the same
   32,440,346,345 cycles as the run resumed from a saved state at frame 2990:
   [quick-race.sha256](../tests/quick-race.sha256). No missing code entries in any run.
-- Main Race without a card (Cross skips the check) opens player registration.
-  Four characters of a name can be entered.
+- Driven with pad input only (`tools/drive.py` follows a rival's path): two laps of
+  the beginner course on the graphics card backend, 1:10.661 and 1:03.915, with
+  steering and corner speeds. The run ended in the third and final lap. No missing code entries.
+- Mountain course (Quick Race, fifth course, forward direction, 470 m of height in
+  the menu): the first 28 seconds go downhill from 331 m to 313 m and the car stays on the road.
+- A formatted card inserted at the main menu is accepted by Main Race. Nothing has been saved to it yet.
+
+## Main Race is blocked
+
+Registration asks for a name, a region, an Entry ID and an Entry Password. Name
+and region work. The help line says that the ID and password are printed in the
+game's manual, and "continue to car selection" stays disabled without them. They
+belong to the owner's copy, so they are not guessed, looked up or patched around.
+Without them there is no save to test: Options has only game and network settings.
+
+Assumption, not seen: the time attack is behind this registration. Quick Race
+offers only Normal Race and VS Race.
 
 ```sh
 python3 tools/probe.py IMAGE.iso --frames 6600 --every 60 --press 180:up:8 \
@@ -49,19 +65,18 @@ python3 tools/probe.py IMAGE.iso --frames 6600 --every 60 --press 180:up:8 \
 
 ## Not observed
 
-- A finished race, a result screen, steering or braking, any downhill course,
-  or a recorded finish time. The time attack has not been located in the menus.
-- Main Race beyond the name entry; memory card loading and saving.
+- A finished race, a result screen, a complete downhill course or its finish time.
+- Main Race beyond registration, the time attack, memory card loading and saving.
 - Sound. No audio was captured or judged.
 - Comparison with a console or another emulator. In the countdown each digit
-  is drawn four times across the screen ("4444"); this may be the original effect.
-- GPU rendering, compiled vector programs, a window, speed, wheels, other platforms.
+  is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
+  The small course data text in the course menu has missing lines with the software renderer.
+- A comparison of graphics card and software pictures, a window, speed, wheels, other platforms.
 
 ## Next step
 
-1. Finish registration (name, region, ID, password) on a private card, save a state
-   in the Main Race menu and look for the time attack there.
-2. Drive a downhill course with recorded steering, first by testing left and right
-   against the picture, and check crests and the finish time.
+1. Finish the three laps and the downhill course in Quick Race; check crests and the finish time.
+2. With the Entry ID and Password from the manual: register on a private card, look for
+   the time attack, then restart and load the card.
 3. Decide what the 41 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.

@@ -5,9 +5,12 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 from disc import PROGRAM
 
@@ -47,9 +50,13 @@ def main():
     parser.add_argument("--axis", action="append", default=[], metavar="SPEC")
     parser.add_argument("--load-state", type=Path)
     parser.add_argument("--save-state", metavar="FRAME:FILE")
-    parser.add_argument("--memcard", type=Path, help="card image to use; changed by the game")
+    parser.add_argument("--memcard", type=Path, help="card image; the run uses and keeps a copy, card.ps2")
     parser.add_argument("--trace", action="append", default=[], choices=("io", "threads", "syscalls", "iop", "iop-hle"))
-    parser.add_argument("--vu", choices=("interpret", "live"), default="interpret")
+    parser.add_argument("--vu", choices=("interpret", "live"), default="live")
+    parser.add_argument("--gs", choices=("cpu", "vulkan"), default="cpu", help="software or graphics card")
+    parser.add_argument("--sound", action="store_true", help="save the sound chip output as chip.wav")
+    parser.add_argument("--inputs", type=Path, help="replay inputs.txt of a --drive run as plain pad input")
+    parser.add_argument("--drive", metavar="OPTIONS", help="run tools/drive.py with these options")
     parser.add_argument("--timeout", type=int, default=1500)
     parser.add_argument("--reference", type=Path, help="compare every capture with this SHA-256 list")
     args = parser.parse_args()
@@ -73,27 +80,59 @@ def main():
     if args.save_state:
         command.extend(["--save-state", args.save_state])
     if args.memcard:
-        command.extend(["--memcard", args.memcard.resolve()])
+        shutil.copyfile(args.memcard, folder / "card.ps2")
+        command.extend(["--memcard", folder / "card.ps2"])
+    if args.inputs:
+        rows = [tuple(map(int, line.split())) for line in args.inputs.read_text().splitlines()]
+        for (frame, buttons, stick), (end, _, _) in zip(rows, [*rows[1:], (args.frames + 1, 0, 0)]):
+            command.extend(["--axis", f"{frame}:lx:{stick}:{end - frame}"])
+            for bit, name in ((3, "start"), (13, "circle"), (14, "cross"), (15, "square")):
+                if buttons >> bit & 1:
+                    command.extend(["--press", f"{frame}:{name}:{end - frame}"])
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
-    env.update(PS2_GS="cpu", PS2_EE_LIVE="0")
+    env.update(PS2_EE_LIVE="0", PS2_NO_LOG_COPY="1")
+    env.update({"PS2_GS": "cpu"} if args.gs == "cpu" else {"PS2_GS": "gpu", "PS2_GPU_BACKEND": "vulkan"})
     if args.vu == "interpret":
         env["PS2_VU_INTERPRET"] = "1"
     else:
-        env.update(PS2_VU_LIVE=str(work / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_CXX=os.environ.get("CXX", "clang++"))
-    timed_out = False
+        (work / "vu").mkdir(exist_ok=True)
+        env.update(PS2_VU_LIVE=str(work / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_LIVE_JOBS="2",
+                   PS2_VU_CXX=shutil.which(os.environ.get("CXX", "clang++")))
+    if args.sound:
+        env["PS2_DUMP_AUDIO"] = str(folder / "chip.wav")
+    driver = None
+    if args.drive is not None:
+        for name in ("commands", "replies"):
+            os.mkfifo(folder / name)
+        env["PS2_DRIVE"] = f"{folder / 'commands'},{folder / 'replies'}"
+        driver = subprocess.Popen([sys.executable, "-B", Path(__file__).with_name("drive.py"), folder,
+                                   *shlex.split(args.drive)])
+    problem = ""
     with (folder / "boot.log").open("wb") as log:
+        runner = subprocess.Popen(command, cwd=game, env=env, stdout=log, stderr=subprocess.STDOUT)
+        deadline = time.monotonic() + args.timeout
+        while runner.poll() is None:
+            # Either side can wait on a pipe for ever once the other has gone.
+            if driver and driver.poll():
+                problem = "the test driver failed"
+            elif time.monotonic() > deadline:
+                problem = "timeout"
+            if problem:
+                runner.kill()
+            time.sleep(0.2)
+    code = runner.returncode
+    if driver:
         try:
-            code = subprocess.run(command, cwd=game, env=env, stdout=log, stderr=subprocess.STDOUT,
-                                  timeout=args.timeout).returncode
+            driver.wait(10)
         except subprocess.TimeoutExpired:
-            timed_out, code = True, None
+            driver.kill()
     result, hashes = summarize(folder, args.frames)
-    print(json.dumps(result), "exit", code, "TIMEOUT" if timed_out else "")
+    print(json.dumps(result), "exit", code, problem)
     if args.reference:
         if sorted(args.reference.read_text().splitlines()) != sorted(line.rstrip() for line in hashes):
             raise SystemExit("Captures differ from the reference")
         print(f"All {len(hashes)} captures match {args.reference.name}")
-    if code or timed_out or not result["complete"]:
+    if code or problem or not result["complete"]:
         raise SystemExit(1)
 
 

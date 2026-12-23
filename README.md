@@ -22,6 +22,9 @@ python3 tools/probe.py IMAGE.iso --frames 600
 `probe.py` runs without a window, sound device or memory card, with a fixed
 clock and the software renderer. It writes pictures, their SHA-256 list, the
 log and `result.json` to a new `local/probe-*` folder.
+`--gs vulkan` uses the graphics card, `--sound` records the sound, and `--memcard` works on
+a copy of a card. `--drive "--follow 3"` drives along a rival's path with ordinary pad
+input and writes `inputs.txt`; `--inputs inputs.txt` replays that without the driver.
 `python3 -m unittest discover -s tests` needs no disc.
 
 ## Credits
@@ -29,6 +32,8 @@ log and `result.json` to a new `local/probe-*` folder.
 - [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp/tree/157e1781de61c1b338986a8f6350024838c048f1)
   by exoteric33, based on ps2-web-recomp by Samir Nuri: translator, runtime and
   renderer. [Local patches](patches/order.txt) carry the shared PS2 racing fixes.
+- The driver hook ([test-driver.patch](patches/test-driver.patch)) and the method of
+  following a rival come from the sibling project Enthusia Professional Racing.
 - [GT4Recomp](https://github.com/AlexWooz/gt4-staticrecomp/tree/fa4ce44e6083b317110bb82a3e63d9c3d023953c)
   by João Alano and contributors: entry point scanners.
 

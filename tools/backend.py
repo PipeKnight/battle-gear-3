@@ -109,6 +109,9 @@ def prepare(dest, cache, source_only=False):
                                cwd=source, env=env, check=True)
         if not (source / "host/auto_scale.hpp").is_file() or not (source / "host/wheel.hpp").is_file():
             raise RuntimeError("Desktop patches were skipped")
+        # zipfile drops the executable bits and port.sh starts setup.sh directly.
+        for script in (source / "scripts").glob("*.sh"):
+            script.chmod(0o755)
         if not source_only:
             sdks(cache, source / "third_party")
         (source / marker.name).write_text(version)
