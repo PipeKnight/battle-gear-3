@@ -47,16 +47,18 @@ class Pilot:
 
     def step(self, cars):
         s = self.s
-        (x, _, z, _, yaw), rival = cars[0], cars[self.leader]
+        (x, _, z, _, yaw), rival = cars[0], cars[self.leader or 0]
         me, lead = (x, z), (rival[0], rival[2])
         if s["last"] is None:
-            s["last"], s["yaw"], s["trail"], s["speed"] = [me, lead], yaw, [me], [99.0]
+            s["last"], s["yaw"] = [me, lead], yaw
+            if self.leader:
+                s["trail"], s["speed"] = [me], [99.0]
         v = math.dist(me, s["last"][0]) * 60
         lead_speed = math.dist(lead, s["last"][1]) * 60
         s["last"] = [me, lead]
         turn, s["yaw"] = math.remainder(yaw - s["yaw"], math.tau), yaw
         trail, speed = s["trail"], s["speed"]
-        if math.dist(trail[-1], lead) > 1:
+        if self.leader and math.dist(trail[-1], lead) > 1:
             trail.append(lead)
             s["moving"] = s.get("moving") or lead_speed > 25  # the standing start is no corner
             speed.append(lead_speed if s["moving"] else 99.0)
@@ -132,6 +134,7 @@ def main():
     parser.add_argument("--hold", action="append", default=[], metavar="FRAME:BUTTON:STICK",
                         help="fixed input from this frame on")
     parser.add_argument("--follow", type=int, metavar="CAR", help="drive along the path of this rival, 1 to 4")
+    parser.add_argument("--path", type=Path, help="drive along the path in this pilot.json of an earlier run")
     parser.add_argument("--pace", type=float, default=0.85, help="share of the rival's speed in corners")
     parser.add_argument("--top", type=float, default=50, help="speed limit, m/s")
     parser.add_argument("--until", type=int, help="stop following at this frame")
@@ -141,14 +144,17 @@ def main():
     parser.add_argument("--register", type=Path, help="type the entry codes from this private file")
     args = parser.parse_args()
     plan = registration(args.register) if args.register else {}
-    pilot = args.follow and Pilot(args.follow, args.pace, args.top,
-                                  json.loads(args.resume.read_text()) if args.resume else None)
+    state = json.loads((args.resume or args.path).read_text()) if args.resume or args.path else None
+    if args.path:
+        state.update(last=None, at=0, slow=0, back=0, test=0, sign=0)
+    pilot = (args.follow or args.path) and Pilot(args.follow, args.pace, args.top, state)
     taps = [(int(f), BUTTONS[b]) for f, b in (item.split(":") for item in args.tap)]
     first, step, count = map(int, args.dump.split(":")) if args.dump else (0, 1, 0)
     holds = sorted((int(f), BUTTONS[b], int(s)) for f, b, s in (item.split(":") for item in args.hold))
     link = Link(args.folder)
     held = None
-    with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "drive.txt", "w") as log:
+    with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "drive.txt", "w") as log, \
+            open(args.folder / "path.txt", "w") as path:
         while (frame := link.frame()) is not None:
             if frame >= first and (frame - first) % step == 0 and (frame - first) // step < count:
                 (args.folder / f"ram_{frame:05d}.bin").write_bytes(link.read(0, 32 << 20))
@@ -161,6 +167,7 @@ def main():
                 cars = [struct.unpack_from("<5f", data, STRIDE * car) for car in range(COUNT)]
                 *now, v, offset = pilot.step(cars)
                 now = tuple(now)
+                path.write(f"{frame} {cars[0][0]:.3f} {cars[0][1]:.3f} {cars[0][2]:.3f} {cars[0][3]:.4f}\n")
                 if frame % 60 == 0:
                     log.write(f"{frame} pos {cars[0][0]:.0f},{cars[0][1]:.0f},{cars[0][2]:.0f} km/h {v * 3.6:.0f} "
                               f"off {offset:.1f} stick {now[1]} buttons {now[0]:04x} "
@@ -177,6 +184,8 @@ def main():
             if now != held and not plan:
                 held = now
                 inputs.write(f"{frame} {now[0]} {now[1]}\n")
+    if pilot:
+        (args.folder / "pilot.json").write_text(json.dumps(pilot.s))
 
 
 if __name__ == "__main__":

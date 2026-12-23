@@ -52,15 +52,22 @@ are data among the code or real instructions is not established.
   saved car. The menu offers My Garage, **Time Attack**, Battle Gear, Network and Exit;
   Event Race is disabled.
 
+- The recorded inputs (`--inputs`) replay the race without the driver: all 134 pictures match.
+- Graphics card and software renderer from one saved state, 24 pictures of the same race:
+  the card leaves the top two rows black. In the four pictures checked by row, no other row
+  differs visibly. Small HUD and menu text has missing lines in both renderers.
+- Race sound, 47 s from the sound chip at 48 kHz: never silent for 20 ms, 69 clipped
+  samples. It was measured, not listened to or compared with a console.
+- Time Attack offers the same six courses in both directions, with or without a ghost. The
+  mountain course starts with a 95 s countdown.
+
 ## Not observed
 
 - A complete downhill course or its finish time, a time attack run, or a saved record.
-- A replay of the race from its recorded inputs.
-- Sound. No audio was captured or judged.
+- Sound by ear, and movie sound.
 - Comparison with a console or another emulator. In the countdown each digit
   is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
-  The small course data text in the course menu has missing lines with the software renderer.
-- A comparison of graphics card and software pictures, a window, speed, wheels, other platforms.
+- A window, speed, wheels, other platforms.
 
 ## Next step
 
