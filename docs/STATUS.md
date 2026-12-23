@@ -11,7 +11,7 @@ interpreted vector programs, fixed clock (1 January 2004), no memory card.
 | Boot program | `SLPM_654.34`, version 1.02, NTSC, 3,500,508 bytes, SHA-256 `55b049ae6f049b6ed8a2892c57307f8700818f3e0763bad3ea19fbdb2e9358c6` |
 | Contents | 151 files, empty volume name. `BG3ZPACK.ARC`, `CORE1.BIN`, `CORE2.BIN`, ADS music, PSS movies |
 | Second program | `NET/NET.ELF` (network setup), SHA-256 starts `02211bb53fa6`. **Not translated.** |
-| IOP | `DNAS271.IMG` and 25 modules in `IRX/`, including `LGDEV.IRX` 1.08 (Logitech wheel driver), `USBD.IRX` and the network stack |
+| IOP | `DNAS271.IMG` and 24 modules in `IRX/`, including `LGDEV.IRX` 1.08 (Logitech wheel driver), `USBD.IRX` and the network stack |
 
 The serial matches the plan. Whether this image equals a known good dump of
 version 1.02 has not been checked. The game looks for `BGM\R8.ADS`, which is
