@@ -11,7 +11,8 @@ import struct
 
 # SLPM_654.34 v1.02: x, y, z in metres, pitch, heading; the player is car 0. Direction is (sin, cos) of the heading.
 CARS, STRIDE, COUNT = 0x271878, 0x90, 5
-BUTTONS = {"none": 0, "start": 1 << 3, "circle": 1 << 13, "cross": 1 << 14, "square": 1 << 15}
+BUTTONS = {"none": 0, "start": 1 << 3, "up": 1 << 4, "right": 1 << 5, "down": 1 << 6, "left": 1 << 7,
+           "circle": 1 << 13, "cross": 1 << 14, "square": 1 << 15}
 
 
 class Link:
@@ -95,6 +96,35 @@ class Pilot:
         return buttons, stick, v, offset
 
 
+def registration(path):
+    """Presses from the main menu through Main Race registration, as {frame: buttons}. Never log or print these."""
+    keys = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    values = dict(line.split("=", 1) for line in path.read_text().split())
+    codes = values["ID"], values["PASSWORD"]
+    if any(len(code) != 8 or set(code) - set(keys) for code in codes):
+        raise SystemExit("The code file needs ID= and PASSWORD= with 8 letters or digits each")
+    plan = {}
+
+    def enter(frame, text, step=20):
+        row = column = 0
+        for target in [divmod(keys.index(key), 10) for key in text] + [(3, 9)]:  # the last one is END
+            moves = ["down" if target[0] > row else "up"] * abs(target[0] - row)
+            moves += ["right" if target[1] > column else "left"] * abs(target[1] - column)
+            for button in [*moves, "circle"]:
+                plan[frame] = BUTTONS[button]
+                frame += step
+            row, column = target
+
+    for frame, button in ((3000, "down"), (3180, "circle"), (3360, "circle"), (3540, "circle"), (4400, "down"),
+                          (4520, "circle"), (4760, "circle"), (4980, "down"), (5100, "circle"), (7760, "down"),
+                          (7880, "circle"), (10540, "down"), (10660, "circle")):
+        plan[frame] = BUTTONS[button]
+    enter(3660, "0", 40)
+    enter(5260, codes[0])
+    enter(8040, codes[1])
+    return plan
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
@@ -108,7 +138,9 @@ def main():
     parser.add_argument("--tap", action="append", default=[], metavar="FRAME:BUTTON", help="press for 8 frames")
     parser.add_argument("--save", type=int, help="write pilot.json at this frame")
     parser.add_argument("--resume", type=Path, help="pilot.json that belongs to the loaded state")
+    parser.add_argument("--register", type=Path, help="type the entry codes from this private file")
     args = parser.parse_args()
+    plan = registration(args.register) if args.register else {}
     pilot = args.follow and Pilot(args.follow, args.pace, args.top,
                                   json.loads(args.resume.read_text()) if args.resume else None)
     taps = [(int(f), BUTTONS[b]) for f, b in (item.split(":") for item in args.tap)]
@@ -139,8 +171,10 @@ def main():
             for start, buttons in taps:
                 if start <= frame < start + 8:
                     now = now[0] | buttons, now[1]
+            for start in range(frame - 7, frame + 1):
+                now = now[0] | plan.get(start, 0), now[1]
             link.pad(*now)
-            if now != held:
+            if now != held and not plan:
                 held = now
                 inputs.write(f"{frame} {now[0]} {now[1]}\n")
 

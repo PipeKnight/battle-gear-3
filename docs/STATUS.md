@@ -38,35 +38,24 @@ are data among the code or real instructions is not established.
 - A cold boot with the same input gave the same 110 pictures and the same
   32,440,346,345 cycles as the run resumed from a saved state at frame 2990:
   [quick-race.sha256](../tests/quick-race.sha256). No missing code entries in any run.
-- Driven with pad input only (`tools/drive.py` follows a rival's path): two laps of
-  the beginner course on the graphics card backend, 1:10.661 and 1:03.915, with
-  steering and corner speeds. The run ended in the third and final lap. No missing code entries.
+- A complete beginner race with pad input only (`tools/drive.py` follows a rival's path), on
+  the graphics card backend: FINISH, 5th of 5, 3:21.336 (1:10.661, 1:03.915, 1:06.760). The
+  result screen, the retry menu and a restarted race follow. No missing code entries.
 - Mountain course (Quick Race, fifth course, forward direction, 470 m of height in
   the menu): the first 28 seconds go downhill from 331 m to 313 m and the car stays on the road.
-- A formatted card inserted at the main menu is accepted by Main Race. Nothing has been saved to it yet.
-
-## Main Race is blocked
-
-Registration asks for a name, a region, an Entry ID and an Entry Password. Name
-and region work. The help line says that the ID and password are printed in the
-game's manual, and "continue to car selection" stays disabled without them. They
-belong to the owner's copy, so they are not guessed, looked up or patched around.
-Without them there is no save to test: Options has only game and network settings.
-
-Assumption, not seen: the time attack is behind this registration. Quick Race
-offers only Normal Race and VS Race.
-
-```sh
-python3 tools/probe.py IMAGE.iso --frames 6600 --every 60 --press 180:up:8 \
-  --press 240:circle:8 --press 2010:start:8 --press 2520:start:8 \
-  $(for f in 3000 3180 3420 3660 3900 4140 4380 4620 4860; do echo --press $f:circle:8; done) \
-  --press 5100:cross:1500 --reference tests/quick-race.sha256
-```
+- Main Race registration on a formatted private card: name, region, and the Entry ID and
+  Password printed in the game's manual (the same for every copy, according to the owner).
+  `tools/drive.py --register FILE` types them from a private file. The game accepted them,
+  took one car for each class A to D and created `BISLPM-65434.GAMEDAT` (12 files); the
+  card structure check passes.
+- After a cold start with that card, Main Race skips registration and shows its menu with the
+  saved car. The menu offers My Garage, **Time Attack**, Battle Gear, Network and Exit;
+  Event Race is disabled.
 
 ## Not observed
 
-- A finished race, a result screen, a complete downhill course or its finish time.
-- Main Race beyond registration, the time attack, memory card loading and saving.
+- A complete downhill course or its finish time, a time attack run, or a saved record.
+- A replay of the race from its recorded inputs.
 - Sound. No audio was captured or judged.
 - Comparison with a console or another emulator. In the countdown each digit
   is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
@@ -75,8 +64,7 @@ python3 tools/probe.py IMAGE.iso --frames 6600 --every 60 --press 180:up:8 \
 
 ## Next step
 
-1. Finish the three laps and the downhill course in Quick Race; check crests and the finish time.
-2. With the Entry ID and Password from the manual: register on a private card, look for
-   the time attack, then restart and load the card.
+1. Drive the whole downhill course; check crests and the finish time.
+2. Run a time attack, then restart and check that the record is still on the card.
 3. Decide what the 41 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.
