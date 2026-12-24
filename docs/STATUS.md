@@ -73,6 +73,9 @@ are data among the code or real instructions is not established.
   loaded, and the ghost car starts beside the player and drives away on the course map.
   The course list itself showed no best time for the first course; other record screens were not opened.
 
+- The recorded inputs replay the whole time attack without the driver: all 114 pictures and the
+  state saved at frame 26400 match. The first 3,600 frames were also replayed fully drawn: the
+  20 pictures match.
 - Long runs can skip drawing (`--draw-every N`, [test-skip-draw.patch](../patches/test-skip-draw.patch)).
   Checked over 7,950 frames against full drawing: same inputs, path, card and 44 pictures; the saved
   states differ only in the graphics chip section.

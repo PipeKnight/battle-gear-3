@@ -25,6 +25,7 @@ log and `result.json` to a new `local/probe-*` folder.
 `--draw-every N` with `--every N` shortens long software runs, `--gs vulkan` uses the graphics card, `--sound` records the sound, and `--memcard` works on
 a copy of a card. `--drive "--follow 3"` drives along a rival's path with ordinary pad
 input and writes `inputs.txt`; `--inputs inputs.txt` replays that without the driver.
+`--reference SHA256SUMS` compares the frames that both lists have, and fails when there are none.
 `python3 -m unittest discover -s tests` needs no disc.
 
 ## Credits

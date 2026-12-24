@@ -40,6 +40,19 @@ def summarize(folder, frames):
     return result, hashes
 
 
+def compare(reference, hashes):
+    """Compare the frames that both SHA-256 lists have."""
+    old, new = ({name: digest for digest, name in map(str.split, lines)} for lines in (reference, hashes))
+    shared = old.keys() & new.keys()
+    if not shared:
+        raise ValueError("No captured frame is in the reference")
+    different = sorted(name for name in shared if old[name] != new[name])
+    if different:
+        raise ValueError(f"{len(different)} of {len(shared)} shared captures differ, first {different[0]}")
+    return (f"{len(shared)} shared captures match ({len(new) - len(shared)} only in this run, "
+            f"{len(old) - len(shared)} only in the reference):")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("disc", type=Path)
@@ -133,9 +146,10 @@ def main():
     result, hashes = summarize(folder, args.frames)
     print(json.dumps(result), "exit", code, problem)
     if args.reference:
-        if sorted(args.reference.read_text().splitlines()) != sorted(line.rstrip() for line in hashes):
-            raise SystemExit("Captures differ from the reference")
-        print(f"All {len(hashes)} captures match {args.reference.name}")
+        try:
+            print(compare(args.reference.read_text().splitlines(), hashes), args.reference.name)
+        except ValueError as error:
+            raise SystemExit(str(error))
     if code or problem or not result["complete"]:
         raise SystemExit(1)
 
