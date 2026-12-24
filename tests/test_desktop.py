@@ -32,9 +32,15 @@ class Player(unittest.TestCase):
             self.assertIn(flag, options)
             self.assertIn(flag, windows)
 
-    def test_icon_leaves_the_windows_archive_readable(self):
-        """The icon lies behind the archive in the EXE, and Python looks for the archive's end only in the last 64 KB."""
-        self.assertLess((ROOT / "packaging/icon.ico").stat().st_size, 32_000, "store the images of 64 pixels and more as PNG")
+    def test_icons_are_complete(self):
+        import icons
+        ico, icns = ((ROOT / f"packaging/icon.{kind}").read_bytes() for kind in ("ico", "icns"))
+        self.assertEqual([size for size, _ in icons.read_ico(ico)], list(icons.ICO))
+        self.assertEqual(icons.read_icns(icns), icons.ICNS)
+        self.assertLess(len(ico), icons.ICO_LIMIT, "Python could not open the Windows program as an archive; see tools/icons.py")
+        for damaged in (icns[:-1], icns.replace(b"ic07", b"ic08")):
+            with self.assertRaises(ValueError):
+                icons.read_icns(damaged)
 
     def test_versions_agree(self):
         version = next(line.split('"')[1] for line in (ROOT / "tools/package.py").read_text(encoding="utf-8").splitlines() if line.startswith("VERSION"))
