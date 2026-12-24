@@ -43,8 +43,10 @@ folder; the build also compiles the first vector unit's programs from your disc 
 - The switch that skips drawing ([test-skip-draw.patch](patches/test-skip-draw.patch)) comes
   from the Racing Battle project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
-  Kaido Battle 2, Enthusia Professional Racing and The Fast and the Furious (held textures, SSE4.1
-  and AVX2 builds).
+  Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
+  SSE4.1 and AVX2 builds).
+- The `upstream-*.patch` files and `iop-start-args.patch` bring in later MIT commits of ps2-native-recomp by ripsnort,
+  exoteric33, Stilgear and AsuraSerph; each file names its commits.
 - [GT4Recomp](https://github.com/AlexWooz/gt4-staticrecomp/tree/fa4ce44e6083b317110bb82a3e63d9c3d023953c)
   by João Alano and contributors: entry point scanners.
 

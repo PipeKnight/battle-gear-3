@@ -104,8 +104,11 @@ programs of the first vector unit, about 3,300 calls per frame.
 | Interpreted programs | 37.3 | not comparable |
 | Compiled programs | 18.2 | 47.2 |
 | and faster calls | 15.6 | 53.4 |
+| and 14 more shared patches | 14.3 | 48.0 |
 
-These figures come from a shared machine and are only a hint; a quiet measurement of this build is still open.
+These figures come from a shared machine and are only a hint: other programs move the average fps more than
+the CPU time (the last build also needs less graphics thread time, 6.8 instead of 8.0 ms). A quiet measurement
+is still open.
 The figure of 35 includes SDL drawing the picture on the processor, which a player's window does not do;
 `tools/perf.py` now switches that off.
 
@@ -120,14 +123,20 @@ of the state differ outside it, among them clock times a few cycles apart in the
 to one patch). [texel-rounding.patch](../patches/texel-rounding.patch), a deliberate rendering fix,
 changes 15 of the 114 pictures, in 2 to 12 pixels by one colour step each; without it all 114 match.
 
+The 14 patches from `build-simd` to `upstream-vif-lost-stream` in the [patch order](../patches/order.txt) keep all 114
+pictures, the cycle count and main memory of that replay. Two bytes of the state change: the lasting division
+flags of both vector units, which `upstream-vu-divide-flags` sets on purpose. The 5.4 million calls of the race
+start still match the interpreter.
+
 ## Shared patches left out
 
 - `focus-input`: `riding-input` already contains the same changes.
 - `gs-native32`: does not fit this patch stack. `z-parallel-draw` needs it and only helps Windows with
   Intel graphics.
 - `upstream-vu0-four-lanes`: `vu0-fast-calls` changes the same lines for the same purpose.
-- The remaining `upstream-*` patches and `decode-index`, `vif-in-place`, `build-simd`, `iop-start-args`,
-  `exact-lines` and `quick-load-version-notice`: not tried in this game yet.
+- `upstream-decode-rows`: the version that goes with `decode-index` is still to be added.
+- `upstream-vu1-*`, `upstream-vu0-poll-loops` and `vu1-processor-cleanup`: they change the same generator code as the
+  `vu0-*` patches and need merging first.
 - Achievements and multitap: separate features, not fixes.
 
 ## Not observed
