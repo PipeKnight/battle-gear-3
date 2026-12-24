@@ -38,9 +38,16 @@ class DiscTest(unittest.TestCase):
             path.write_bytes(data)
             if error:
                 with self.assertRaisesRegex(ValueError, error):
-                    recognize(Disc(path))
+                    self.recognized(path)
             else:
-                self.assertEqual(recognize(Disc(path))[1:], ("1.00", "NTSC"))
+                self.assertEqual(self.recognized(path)[1:], ("1.00", "NTSC"))
+
+    def recognized(self, path):
+        disc = Disc(path)
+        try:
+            return recognize(disc)
+        finally:
+            disc.file.close()  # Windows cannot delete an open file
 
     def test_accepts_japanese_disc(self):
         self.check(image())

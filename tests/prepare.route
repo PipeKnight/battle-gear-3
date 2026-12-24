@@ -1,0 +1,15 @@
+# Power-on without a memory card into a race against four rivals, for the setup (tools/desktop.py). FRAME:BUTTON:FRAMES
+180:up:8
+240:circle:8
+2010:start:8
+2520:start:8
+3000:circle:8
+3180:circle:8
+3420:circle:8
+3660:circle:8
+3900:circle:8
+4140:circle:8
+4380:circle:8
+4620:circle:8
+4860:circle:8
+5100:cross:1500

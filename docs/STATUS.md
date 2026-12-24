@@ -36,8 +36,9 @@ are data among the code or real instructions is not established.
   runs along the edge of the bridge and slows to about 22 km/h. HUD, map, mirror and
   four rivals are drawn. The race clock advances 5.0 s in 300 frames.
 - A cold boot with the same input gave the same 110 pictures and the same
-  32,440,346,345 cycles as the run resumed from a saved state at frame 2990:
-  [quick-race.sha256](../tests/quick-race.sha256). No missing code entries in any run.
+  32,440,346,345 cycles as the run resumed from a saved state at frame 2990. No missing code entries in any run.
+  The same input is now the setup's unseen run ([prepare.route](../tests/prepare.route)). With the current patches 30 of
+  the pictures differ in at most 196 pixels by one or two colour steps, so [quick-race.sha256](../tests/quick-race.sha256) was renewed.
 - A complete beginner race with pad input only (`tools/drive.py` follows a rival's path), on
   the graphics card backend: FINISH, 5th of 5, 3:21.336 (1:10.661, 1:03.915, 1:06.760). The
   result screen, the retry menu and a restarted race follow. No missing code entries.
@@ -107,8 +108,20 @@ programs of the first vector unit, about 3,300 calls per frame.
 | and 14 more shared patches | 14.3 | 48.0 |
 
 These figures come from a shared machine and are only a hint: other programs move the average fps more than
-the CPU time (the last build also needs less graphics thread time, 6.8 instead of 8.0 ms). A quiet measurement
-is still open.
+the CPU time (the last build also needs less graphics thread time, 6.8 instead of 8.0 ms).
+
+Measured on a quiet machine with the build of the last row (in brackets: without its 14 patches), on slow cores
+(E-cores of a desktop processor), 1,194 frames of the race start:
+
+| Cores | Resolution | Average fps | 1% low | Frames over 16.7 ms |
+|---|---|---|---|---|
+| 8 | 1x | 96.7 (93.0) | 88.5 (84.4) | 0 (0) |
+| 8 | 2x | 92.8 (84.2) | 70.1 (66.0) | 2 (1) |
+| 2 | 1x | 76.8 (74.3) | 42.4 (41.6) | 143 (184) |
+| 2 | 2x | 64.1 (61.2) | 34.9 (34.3) | 474 (602) |
+
+CPU time per frame at 1x without the 14 patches: emulation thread 10.8 ms, second vector unit 8.7 ms, graphics 5.3 ms (8.4 ms at 2x). Eight
+slow cores are enough. On two, the average is above 60, but long frames remain.
 The figure of 35 includes SDL drawing the picture on the processor, which a player's window does not do;
 `tools/perf.py` now switches that off.
 
@@ -139,19 +152,49 @@ start still match the interpreter.
   `vu0-*` patches and need merging first.
 - Achievements and multitap: separate features, not fixes.
 
+## Packages and player setup
+
+`tools/desktop.py` is what players start: it checks the disc, compiles the game, plays the start of a race unseen to prepare
+the vector programs, and starts the game. `tools/package.py` makes the packages; they hold no game data. On Linux, with
+the unpacked package and my disc:
+
+- The setup finishes in 11 minutes on four slow shared cores and takes 210 MB. It needs no memory card: the
+  unseen run answers the game's question about it and reaches the race. Its clock is fixed, so the date does not matter.
+- It prepares 22 vector programs, as many as a race and a time attack together needed before.
+- The package's own test passes: a made-up program runs headless and in a window (SDL's dummy screen), and the
+  controller test passes for the classic, racing trigger and wheel layouts.
+- `tools/check_profile.py` plays the launcher's part with the AppImage: a wrong file is refused, the game starts with every
+  setting, and memory card and `keys.ini` are where the profile says.
+
+| RecompLauncher feature | Covered by `recomplauncher.json` |
+| --- | --- |
+| Easy Setup | yes |
+| Settings in the Launcher | yes: display, resolution, controller layout |
+| Save Backups | yes: memory card and key settings, not quick saves |
+| Setup Step | yes |
+| Checks the Player's Copy | yes: serial SLPM-65434 |
+| Mods | no |
+
+RecompLauncher itself has not run the profile, and the score on its card is unknown. The packages for Windows and
+macOS have not been built yet.
+
+**Pedals:** with the options as they are after the first start, the game does not use how hard Cross and Square are pressed: pressures from
+1 to 255 (`tools/drive.py --pedals`) give the same speed. The triggers of the racing layout therefore act as on and off. The game
+has a page with controller settings that has not been examined for this.
+
 ## Not observed
 
 - What happens to the time when the ghost data is not saved.
 - Sound by ear, and movie sound.
 - Comparison with a console or another emulator. In the countdown each digit
   is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
-- Speed on an idle machine. `tools/perf.py` runs through on a busy machine; it reaches the
+- Speed on an idle machine anywhere but at the race start. `tools/perf.py` reaches the
   same main memory and cycle count at frame 6750 and 6760 as a normal replay. The rivals are close
   for the first 5 s only.
 - A window, wheels, other platforms.
 
 ## Next step
 
-1. Measure speed on an idle machine, then on a weak one.
+1. Remove the long frames on two cores.
 2. Decide what the 38 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.

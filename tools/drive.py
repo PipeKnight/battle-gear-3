@@ -33,6 +33,10 @@ class Link:
             raise EOFError("The game stopped during a memory read")
         return data
 
+    def pressure(self, button, value):
+        """Hold a button part of the way in the next pad."""
+        self.commands.write(b"P" + struct.pack("<BB", button.bit_length() - 1, value))
+
     def pad(self, buttons, stick):
         self.commands.write(b"G" + struct.pack("<HBB", buttons, stick, 0))
 
@@ -135,6 +139,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--dump", metavar="FIRST:STEP:COUNT", help="save guest RAM at these frames")
+    parser.add_argument("--pedals", action="append", default=[], metavar="FRAME:THROTTLE:BRAKE",
+                        help="from this frame on hold Cross and Square at pressures from 0 to 255; path.txt gets them and the speed in m/s")
     parser.add_argument("--hold", action="append", default=[], metavar="FRAME:BUTTON:STICK",
                         help="fixed input from this frame on")
     parser.add_argument("--follow", type=int, metavar="CAR", help="drive along the path of this rival, 1 to 4")
@@ -155,8 +161,9 @@ def main():
     taps = [(int(f), BUTTONS[b]) for f, b in (item.split(":") for item in args.tap)]
     first, step, count = map(int, args.dump.split(":")) if args.dump else (0, 1, 0)
     holds = sorted((int(f), BUTTONS[b], int(s)) for f, b, s in (item.split(":") for item in args.hold))
+    pedals = sorted(tuple(map(int, item.split(":"))) for item in args.pedals)
     link = Link(args.folder)
-    held = None
+    held = last = None
     with open(args.folder / "inputs.txt", "w") as inputs, open(args.folder / "drive.txt", "w") as log, \
             open(args.folder / "path.txt", "w") as path:
         while (frame := link.frame()) is not None:
@@ -184,6 +191,15 @@ def main():
                     now = now[0] | buttons, now[1]
             for start in range(frame - 7, frame + 1):
                 now = now[0] | plan.get(start, 0), now[1]
+            if pedals:
+                place = struct.unpack("<3f", link.read(CARS, 12))
+                throttle, brake = next(((t, b) for f, t, b in reversed(pedals) if frame >= f), (0, 0))
+                path.write(f"{frame} {throttle} {brake} {math.dist(place, last or place) * 60:.3f}\n")
+                last = place
+                for button, value in ((BUTTONS["cross"], throttle), (BUTTONS["square"], brake)):
+                    if value:
+                        now = now[0] | button, now[1]
+                        link.pressure(button, value)
             link.pad(*now)
             if now != held and not plan:
                 held = now

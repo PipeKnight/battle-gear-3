@@ -1,14 +1,37 @@
-# Battle Gear 3: static recompilation
+# Battle Gear 3 Recomp
 
-An independent, early port of Battle Gear 3 (Taito, 2003, Japan `SLPM-65434`)
-for PS2. It is in development: there is no player download. See
-[what has been observed](docs/STATUS.md) and [open checks](docs/ACCEPTANCE.md).
+An independent port of *Battle Gear 3* (バトルギア3, Taito, 2003) for PlayStation 2. It compiles the game on your
+computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65434`, version 1.02, only.
+The game's menus are mostly in Japanese; Circle confirms.
 
-The tools read your own disc image, translate its Emotion Engine program on
-your computer and run it with a pinned PS2 runtime. The repository contains no
-game data. Keep the disc, generated code, captures and saves private (`local/`).
+**There is no release and no download yet.** On Linux a test program has driven a beginner race, a downhill time attack
+whose record survived a restart, a Quick Race downhill and one Main Race against a rival. All of that ran without a window.
+Nobody has played it by hand, and Windows and macOS are untested. See [status](docs/STATUS.md) for what has been
+observed and [open checks](docs/ACCEPTANCE.md) for what is missing.
 
-## Build and boot on Linux
+No game data is included. You need an `.iso` image of your own disc. Main Race asks once for the Entry ID and Password
+printed in the game's manual.
+
+## Playing
+
+This is how it will work once there are packages.
+
+| System | File | Needed first |
+| --- | --- | --- |
+| Windows x64 | `BattleGear3-Windows-x64.exe`, or the Easy Setup ZIP for RecompLauncher | nothing; the first start downloads the build tools |
+| Linux x64 | `BattleGear3-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
+| macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg` | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+
+Start it and choose your disc image. The first start builds the game, which takes several minutes. Later starts go
+straight to the game. Memory card, keys, quick saves and logs are kept in the data folder:
+`%LOCALAPPDATA%\BattleGear3Recomp`, `~/.local/share/BattleGear3Recomp` or
+`~/Library/Application Support/BattleGear3Recomp`.
+
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
+- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
+- `--help` lists every option.
+
+## Developing (Linux x64)
 
 Python 3.10+, Git, curl, CMake, Ninja, SDL2 development files and Clang 18.
 
@@ -17,6 +40,7 @@ export CXX=clang++-18
 python3 tools/disc.py IMAGE.iso local/game --inventory
 python3 tools/build.py --disc IMAGE.iso
 python3 tools/probe.py IMAGE.iso --frames 600
+python3 tools/package.py    # packages for this system, in local/packages
 ```
 
 `probe.py` runs without a window, sound device or memory card, with a fixed
@@ -29,8 +53,11 @@ input and writes `inputs.txt`; `--inputs inputs.txt` replays that without the dr
 `tools/perf.py IMAGE.iso` times 20 s of a race start on the graphics card, at 1x and 2x, on all allowed
 cores and on two; it needs an idle machine and the private state `local/grid.state` (frame 5560).
 `tools/build.py --simd auto|avx2|sse4.1|sse2` picks the instruction set and `--build FOLDER` a second build
-folder; the build also compiles the first vector unit's programs from your disc (`tools/vu0.py`).
+folder; the build also compiles the first vector unit's programs from your disc (`tools/vu0.py`). `--scan` searches the
+program again for code addresses that the translator misses (`tools/entries.txt`); this needs Git.
 `python3 -m unittest discover -s tests` needs no disc.
+For the Windows package see [docs/WINDOWS-PACKAGE.md](docs/WINDOWS-PACKAGE.md). Keep the disc, generated code, captures and
+saves private (`local/`).
 
 ## Credits
 
@@ -39,6 +66,8 @@ folder; the build also compiles the first vector unit's programs from your disc 
   renderer. [Local patches](patches/order.txt) carry the shared PS2 racing fixes.
 - The driver hook ([test-driver.patch](patches/test-driver.patch)) and the method of
   following a rival come from the sibling project Enthusia Professional Racing.
+- The packaging, the player setup and the launcher profile come from the sibling project Racing Battle, the pedal test from
+  Kaido Racer.
 - `tools/perf.py` is adapted from the Bomberman Kart project; its method comes from The Fast and the Furious.
 - The switch that skips drawing ([test-skip-draw.patch](patches/test-skip-draw.patch)) comes
   from the Racing Battle project.

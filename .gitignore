@@ -29,3 +29,6 @@ SLPM_*
 unit_*.cpp
 units.hpp
 table.cpp
+*.ARC
+*.ADS
+*.PSS

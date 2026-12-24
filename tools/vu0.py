@@ -8,8 +8,10 @@ import argparse
 import hashlib
 from pathlib import Path
 import subprocess
+import sys
 
-from disc import PROGRAM
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
+from disc import PROGRAM  # noqa: E402
 
 PARTS = ((0x000, 0x2F93D8, 0x800), (0x800, 0x2F9BE0, 0x660))  # address in the unit, place in the program file, bytes
 SHA256 = "637208bb5ba5da9e32301535b006f7b45b84d33c79709eb9c56f60fa9f7e88e4"

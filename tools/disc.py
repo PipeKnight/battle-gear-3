@@ -6,14 +6,22 @@ from pathlib import Path
 import re
 import struct
 
-PROGRAM = "SLPM_654.34"
+PROGRAM, SERIAL = "SLPM_654.34", "SLPM-65434"
+SHA256 = "55b049ae6f049b6ed8a2892c57307f8700818f3e0763bad3ea19fbdb2e9358c6"  # of its boot program, version 1.02
 SECTOR = 2048
 
 
 class Disc:
     def __init__(self, path):
         self.file = open(path, "rb")
-        self.size = path.stat().st_size
+        try:
+            self._open(path.stat().st_size)
+        except ValueError:
+            self.file.close()  # Windows cannot delete an open file
+            raise
+
+    def _open(self, size):
+        self.size = size
         volume = self.read(16 * SECTOR, SECTOR)
         if volume[:6] != b"\x01CD001":
             raise ValueError("Expected an ISO 9660 image with 2048-byte sectors")
@@ -82,12 +90,20 @@ def recognize(disc):
     program, version, mode = boot(disc)
     if program != PROGRAM:
         raise ValueError(f"Expected Battle Gear 3 (Japan, SLPM-65434), found {program}")
+    if disc.sectors * SECTOR > disc.size:
+        raise ValueError("Disc image is truncated")
     if mode != "NTSC" or program not in disc.files:
         raise ValueError(f"Custom boot setup: {program}, {mode}")
     elf = disc.data(program)
     if elf[:4] != b"\x7fELF" or struct.unpack_from("<H", elf, 18)[0] != 8:
         raise ValueError(f"{program} is not a MIPS program")
     return elf, version, mode
+
+
+def known(elf):
+    """The list of code addresses and the vector programs belong to one version of the program."""
+    if hashlib.sha256(elf).hexdigest() != SHA256:
+        raise ValueError("This is another version of the game, or its program was changed. Only the original version 1.02 is supported")
 
 
 def inventory(disc):
@@ -110,8 +126,6 @@ def main():
     parser.add_argument("--inventory", action="store_true", help="also write disc.json with every file")
     args = parser.parse_args()
     disc = Disc(args.disc)
-    if disc.sectors * SECTOR > disc.size:
-        raise ValueError("Disc image is truncated")
     if args.inventory and args.game:
         args.game.mkdir(parents=True, exist_ok=True)
         (args.game / "disc.json").write_text(json.dumps(inventory(disc), indent=1) + "\n")
