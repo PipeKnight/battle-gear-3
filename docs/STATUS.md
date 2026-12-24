@@ -165,9 +165,18 @@ the unpacked package and my disc:
 - It prepares 22 vector programs, as many as a race and a time attack together needed before.
 - The package's own test passes: a made-up program runs headless and in a window (SDL's dummy screen), and the
   controller test passes for the classic, racing trigger and wheel layouts.
-- The 0.1.0 AppImage built from the sources of d0d3b3e also set the game up from the disc (11 minutes 44 seconds).
 - `tools/check_profile.py` plays the launcher's part with the AppImage: a wrong file is refused, the game starts with every
   setting, and memory card and `keys.ini` are where the profile says.
+
+**Version 0.1.0**, checked on 25 December 2026 with the published AppImage, before it was published:
+
+- The checksums match. Version, profile, icon, tools and runtime sources are those of commit 02e7cfa.
+- A different PS2 game and a file that is not a disc are refused. The setup in an empty folder and eight starts, with the defaults and with
+  each of the seven launcher choices, took under 7 minutes together.
+- The runner it built replays the way from power-on into the race: 110 pictures equal the reference.
+- The memory card of the finished time attack is recognised at the profile's place and stays unchanged. From a copy of it the game loads the
+  ghost. 98 of 105 pictures of that run differ from an older one in at most 200 of 229,376 pixels, the others in at most 368, at the edges of the course map.
+- All this ran without a visible window and with the software renderer. The `.tar.gz` holds the same files and starts; no setup was done with it.
 
 RecompLauncher itself has not run the profile, and the score on its card is unknown. The profile claims five of its six
 features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
@@ -178,7 +187,8 @@ unpacked package was compiled and run with a made-up program. On Linux and macOS
 first vector unit also matched the interpreter. Nobody has set the game up from a disc on Windows or macOS.
 
 A manual start of the workflow with a version builds the files without "-dev", collects them with their checksums, attests
-where they come from and verifies that. It publishes nothing and has not been run here yet. The version stands in `tools/package.py` only.
+where they come from and verifies that. It publishes nothing. Version 0.1.0 was built this way from 02e7cfa
+([run 51675759368](https://github.com/PipeKnight/battle-gear-3/actions/runs/51675759368)). The version stands in `tools/package.py` only.
 
 The first package run with the release build (31c4de7) stopped on all three systems: a test started a developer tool that needs numpy, which
 those machines do not have. The tool now asks for numpy only when it runs, and the test leaves out added Python packages.
@@ -222,8 +232,15 @@ automatic test. Digits that change with every picture still overlap, and so do t
 
 **Night and rain:** the course page names time and weather. In Quick Race the mountain course is driven at 2:00 at night, the other five
 by day; one is cloudy and none has rain, in either direction. The other modes have not been looked at for this.
-The night course, the intermediate, beginner and super advanced ones were driven on the graphics card; the advanced course and the
-reverse directions have not been driven.
+
+| Course in Quick Race | Forward | Reverse |
+| --- | --- | --- |
+| 1, 初級 (beginner) | driven to the finish | not driven |
+| 2, 中級 (intermediate) | first 33 seconds, graphics card | not driven |
+| 3, 上級 (advanced) | not driven | not driven |
+| 4, 超上級 (super advanced), cloudy | first 33 seconds, graphics card | not driven |
+| 5, 弩級 (mountain), night | driven to the finish; the start also on the graphics card | not driven |
+| 6, 超弩級 | not driven | not driven |
 
 **Slow uploads:** with an NVIDIA card on Linux the upload of a picture's data can become so slow that a game shows 0.3 pictures a second until it is
 restarted; this was seen in sibling projects, not here. [host-uploads.patch](../patches/host-uploads.patch) from Racing Battle notices it and
