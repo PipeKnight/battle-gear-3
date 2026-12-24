@@ -37,8 +37,9 @@ card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\Ba
 `~/.local/share/BattleGear3Recomp` or `~/Library/Application Support/BattleGear3Recomp`.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
-- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers only work as on
-  and off so far: this game has not reacted to how far they are pressed (see [status](docs/STATUS.md)).
+- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers are analog: the
+  car follows how far they are pressed. Keep the game's key pattern at A, its default; in other patterns the triggers can steer or
+  swap accelerator and brake.
 - `--help` lists every option.
 
 ## Developing (Linux x64)

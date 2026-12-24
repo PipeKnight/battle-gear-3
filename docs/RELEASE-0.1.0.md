@@ -10,7 +10,7 @@ Linux and macOS need [build dependencies](https://github.com/PipeKnight/battle-g
 
 ### Driving
 
-Classic controls are the default. E is Circle and confirms, Space accelerates (Cross), B brakes (Square), A and D steer, Escape is Start and F1 opens the quick menu. With `--controls racing-triggers` the right trigger accelerates and the left trigger brakes. A wheel layout is available with `--controls wheel`. **With the game's default settings the pedals work as on and off only**, however far a trigger or pedal is pressed.
+Classic controls are the default. E is Circle and confirms, Space accelerates (Cross), B brakes (Square), A and D steer, Escape is Start and F1 opens the quick menu. With `--controls racing-triggers` the right trigger accelerates and the left trigger brakes. Both are analog. A wheel layout is available with `--controls wheel`; its pedals are analog too. Keep the key pattern in the game's options at A, its default: in other patterns the triggers can steer or swap accelerator and brake.
 
 Main Race asks once for the Entry ID and Password printed in the game's manual.
 

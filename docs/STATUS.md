@@ -164,6 +164,7 @@ the unpacked package and my disc:
 - It prepares 22 vector programs, as many as a race and a time attack together needed before.
 - The package's own test passes: a made-up program runs headless and in a window (SDL's dummy screen), and the
   controller test passes for the classic, racing trigger and wheel layouts.
+- The 0.1.0 AppImage built from the sources of d0d3b3e also set the game up from the disc (11 minutes 44 seconds).
 - `tools/check_profile.py` plays the launcher's part with the AppImage: a wrong file is refused, the game starts with every
   setting, and memory card and `keys.ini` are where the profile says.
 
@@ -183,12 +184,33 @@ those machines do not have. The tool now asks for numpy only when it runs, and t
 
 All packages carry the game's official cover as their icon; [ICON.md](../packaging/ICON.md) names its owners. With it the Windows program's
 icon is larger than the 64 KB in which Python looks for the end of an archive, so `tools/launcher_zip.py` opens the support files inside the
-program for the checks. The program itself reads them another way. The Linux packages with this icon were built and checked; the Windows and
-macOS packages have not been built with it yet.
+program for the checks. The program itself reads them another way. All three packages were built and checked with it
+(d0d3b3e, [run 51655747069](https://github.com/PipeKnight/battle-gear-3/actions/runs/51655747069)).
 
-**Pedals:** with the options as they are after the first start, the game does not use how hard Cross and Square are pressed: pressures from
-1 to 255 (`tools/drive.py --pedals`) give the same speed. The triggers of the racing layout therefore act as on and off. The game
-has a page with controller settings that has not been examined for this.
+**Pedals:** the game reads Cross and Square as on and off only: pressures from 1 to 255 (`tools/drive.py --pedals`) give the same speed. In
+its default key pattern, A, the right stick is an analog pedal, up for the accelerator and down for the brake. Speeds in km/h from
+one saved race start; the stick rests at 128, 0 is the top:
+
+| Accelerator, after 390 frames from the grid | 128 | 60 | 58 | 56 | 54 | 52 | 50 | 0 | Cross |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| km/h | 4.8 | 48.6 | 71.7 | 80.9 | 96.3 | 110.4 | 116.8 | 116.8 | 116.8 |
+
+| Accelerator, 200 frames after full throttle at about 90 km/h | 128 to 80 | 72 | 68 | 64 | 60 | 56 | 52 | 48 to 32 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| km/h | 41.0 | 59.9 | 74.8 | 90.3 | 105.1 | 117.0 | 123.8 | 127.0 |
+
+| Brake, 100 frames after 116.8 km/h | 128 to 176 | 192 | 208 to 255 | Square |
+| --- | --- | --- | --- | --- |
+| km/h | 89.0 | 70.8 | 52.3 | 52.3 |
+
+The triggers of the racing layout and the wheel's pedals therefore move this stick (`PS2_PAD_PEDAL_STICK`,
+[pad-pedal-stick.patch](../patches/pad-pedal-stick.patch)). The buttons stay as they are. A stick has one position, so while both pedals
+are down it brakes, and an accelerator past its middle holds Cross; the car then slows less (101.5 km/h instead of 52.3 with the full brake).
+In the key patterns C, D, G and H the right stick steers, and in B and F Cross is the brake. The controller test covers the way from a
+trigger to the stick, the runs above the way from the stick to the car. Nobody has driven with a real controller.
+
+**Older processors:** a build for SSE2 gives the same 32 pictures as the AVX2 build in the first 93 seconds of the time attack (frames 6120 to
+11700). Its speed was not measured.
 
 ## Not observed
 

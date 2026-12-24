@@ -1,0 +1,194 @@
+diff --git a/host/pad_test.cpp b/host/pad_test.cpp
+--- a/host/pad_test.cpp
++++ b/host/pad_test.cpp
+@@ -213,6 +213,35 @@
+     wheel::load(file);
+     pump();
+     check(wheel::armed && poll_state(0)[7] == 128, "reloaded calibration, center and idle");
++    if (const char *spec = SDL_getenv("PS2_PAD_PEDAL_STICK")) {  // the pedals move the right stick
++        int r[4] = {};
++        check(std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]) == 4, "readable range");
++        const auto half = [&](int i) { return r[i] + 123 * (r[i + 1] - r[i]) / 254.0; };
++        move(p, 0, 0);
++        auto a = poll_state(0);
++        check(!buttons(a) && std::abs(a[6] - half(0)) <= 1, "half throttle: no button, stick at %d", a[6]);
++        SDL_JoystickSetVirtualButton(w, 3, 1); pump();
++        a = poll_state(0);
++        check(buttons(a) == 0x4000 && a[15] == 255 && std::abs(a[6] - 128) <= 1, "digital Cross wins over the pedal");
++        SDL_JoystickSetVirtualButton(w, 3, 0);
++        move(p, 1, 0);
++        a = poll_state(0);
++        check(!buttons(a) && std::abs(a[6] - half(2)) <= 1, "both half: the stick brakes at %d", a[6]);
++        move(p, 0, -32768);
++        move(p, 1, 32767);
++        a = poll_state(0);
++        check(buttons(a) == 0x4000 && a[6] == r[3], "both down: Cross, and the stick brakes at %d", a[6]);
++        move(p, 1, -32768);
++        a = poll_state(0);
++        check(!buttons(a) && a[6] == r[1], "full throttle: stick at %d", a[6]);
++        move(p, 0, 32767);
++        a = poll_state(0);
++        check(!buttons(a) && std::abs(a[6] - 128) <= 1, "released pedals");
++        wheel::close();
++        std::filesystem::remove(file);
++        std::printf("wheel test: %d checks, %d failed\n", g_checks, g_failed);
++        return g_failed != 0;
++    }
+     move(w, 0, 600);
+     check(poll_state(0)[7] == 128, "dead zone");
+     move(w, 0, 32767);
+@@ -330,6 +359,55 @@
+     return g_failed != 0;
+ }
+ 
++// PS2_PAD_PEDAL_STICK: the triggers of the racing layout move the right stick, and the buttons keep working
++int test_pedal_stick(bool moves, int gas_from, int gas_full, int brake_from, int brake_full) {
++    plug(0);
++    pump();
++    set_up_pad(0);
++    std::printf("pedals on the right stick: %s\n", moves ? "yes" : "no");
++    const auto want = [](int from, int full, int value) { return from + ((value * 255 + 16383) / 32767 - 1) * (full - from) / 254.0; };
++    // SDL may read a trigger one step of 255 lower than it was set; add the rounding
++    const auto near = [](int got, double wanted, int from, int full) { return std::abs(got - wanted) <= 0.51 + std::abs(full - from) / 254.0; };
++    struct Pedal {
++        SDL_GameControllerAxis sdl;
++        int bit, from, full;
++    };
++    for (const Pedal &p : {Pedal{SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 14, gas_from, gas_full}, Pedal{SDL_CONTROLLER_AXIS_TRIGGERLEFT, 15, brake_from, brake_full}}) {
++        for (int value : {0, 2000, 2100, 8192, 16384, 24576, 32767, 16384, 0}) {
++            trigger(0, p.sdl, value);
++            const auto a = poll_state(0);
++            const bool down = value > 2000;
++            if (moves)
++                check(buttons(a) == 0 && near(a[6], down ? want(p.from, p.full, value) : 128, p.from, p.full) && (value != 32767 || a[6] == p.full),
++                      "trigger for %d at %5d: no button, stick at %d", p.bit, value, a[6]);
++            else
++                check(buttons(a) == (down ? 1u << p.bit : 0u) && std::abs(a[6] - 128) <= 1, "trigger for %d at %5d: button %04X, stick at rest", p.bit, value, buttons(a));
++        }
++    }
++    if (moves) {
++        trigger(0, SDL_CONTROLLER_AXIS_TRIGGERLEFT, 16384);
++        for (int gas : {8192, 24576}) {
++            trigger(0, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, gas);
++            const auto a = poll_state(0);
++            check(buttons(a) == (gas > 16384 ? 1u << 14 : 0u) && (gas < 16384 || a[15] == 255) && near(a[6], want(brake_from, brake_full, 16384), brake_from, brake_full),
++                  "both, throttle at %d: buttons %04X, the stick brakes at %d", gas, buttons(a), a[6]);
++        }
++        trigger(0, SDL_CONTROLLER_AXIS_TRIGGERLEFT, 0);
++        button(0, SDL_CONTROLLER_BUTTON_X, true);
++        auto a = poll_state(0);
++        check(buttons(a) == 1u << 15 && a[16] == 255 && near(a[6], want(gas_from, gas_full, 24576), gas_from, gas_full), "Square beside the throttle: %04X, stick at %d", buttons(a), a[6]);
++        button(0, SDL_CONTROLLER_BUTTON_X, false);
++        trigger(0, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 0);
++        button(0, SDL_CONTROLLER_BUTTON_A, true);
++        a = poll_state(0);
++        check(buttons(a) == 1u << 14 && a[15] == 255 && std::abs(a[6] - 128) <= 1, "Cross alone leaves the stick at rest");
++        button(0, SDL_CONTROLLER_BUTTON_A, false);
++        check(buttons(poll_state(0)) == 0, "all released");
++    }
++    std::printf("pad test: %d checks, %d failed\n", g_checks, g_failed);
++    return g_failed != 0;
++}
++
+ int main() {
+     std::setvbuf(stdout, nullptr, _IONBF, 0);
+     SDL_SetMainReady();
+@@ -345,6 +423,13 @@
+     ps2::iop::sio2::reset();
+     if (wheel::enabled()) return test_wheel();
+     pump();
++    if (const char *spec = SDL_getenv("PS2_PAD_PEDAL_STICK")) {
++        // moves the stick only in the trigger layout, and not with a value that the window code has to refuse
++        int r[4] = {};
++        char more = 0;
++        const bool good = std::sscanf(spec, "%d-%d,%d-%d%c", &r[0], &r[1], &r[2], &r[3], &more) == 4 && *std::max_element(r, r + 4) <= 255;
++        return test_pedal_stick(good, r[0], r[1], r[2], r[3]);
++    }
+     if (int r[4] = {1, 255, 1, 255}; const char *spec = SDL_getenv("PS2_PAD_PEDAL_RANGE")) {
+         // PS2_PAD_PEDAL_RANGE_BAD=1: the window code has to refuse this value and keep the whole range
+         if (!SDL_getenv("PS2_PAD_PEDAL_RANGE_BAD")) std::sscanf(spec, "%d-%d,%d-%d", &r[0], &r[1], &r[2], &r[3]);
+diff --git a/host/window.cpp b/host/window.cpp
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -837,6 +837,36 @@
+     return travel ? static_cast<std::uint8_t>(r.low + ((travel - 1) * (r.high - r.low) + 127) / 254) : std::uint8_t{0};
+ }
+ 
++// PS2_PAD_PEDAL_STICK=<from>-<full>,<from>-<full>: right stick positions (0 top, 255 bottom) for games whose Cross and Square are only
++// on and off, but which read throttle and brake from that stick. The analog pedals of the racing layouts then move the stick over the
++// throttle's and the brake's range; buttons and keys stay as they are. A stick has one position: while both pedals are down it is the
++// brake's, and a throttle past its middle holds Cross. Without the variable the pedals press Cross and Square.
++void pedals_to_stick(std::uint16_t pedals, std::uint16_t &pressed, std::uint8_t &ry, std::uint8_t &brake, std::uint8_t &gas) {
++    static const std::array<int, 4> range = [] {
++        std::array<int, 4> r{};
++        const std::string spec = ps2::os::env("PS2_PAD_PEDAL_STICK");
++        if (spec.empty()) return r;
++        char more = 0;
++        if (std::sscanf(spec.c_str(), "%d-%d,%d-%d%c", &r[0], &r[1], &r[2], &r[3], &more) == 4 && r[0] != r[1] && r[2] != r[3] &&
++            std::all_of(r.begin(), r.end(), [](int v) { return v >= 0 && v <= 255; }))
++            return r;
++        std::fprintf(stderr, "[pad] PS2_PAD_PEDAL_STICK=%s is not <from>-<full>,<from>-<full> within 0 to 255; ignored\n", spec.c_str());
++        return std::array<int, 4>{};
++    }();
++    if (range[0] == range[1]) return;
++    const auto place = [](int from, int full, int travel) { return static_cast<std::uint8_t>(std::lround(from + (travel - 1) * (full - from) / 254.0)); };
++    if (pedals & kCross) {
++        if (!(pedals & kSquare)) ry = place(range[0], range[1], gas);
++        if (!(pedals & kSquare) || gas < 128) pressed &= ~kCross;
++        gas = 0xFF;
++    }
++    if (pedals & kSquare) {
++        ry = place(range[2], range[3], brake);
++        pressed &= ~kSquare;
++        brake = 0xFF;
++    }
++}
++
+ void poll_port(int port) {
+     // The racing layout presents the analog triggers as pressure-sensitive face buttons.
+     static const bool triggers = ps2::os::env("PS2_PAD_PROFILE") == "racing-triggers";
+@@ -849,7 +879,7 @@
+         plugged[port] = pad != nullptr;
+         ps2::set_pad_connected(port, plugged[port]);
+     }
+-    std::uint16_t pressed = 0;
++    std::uint16_t pressed = 0, pedals = 0;  // pedals: Cross and Square where an analog pedal holds them
+     std::uint8_t l2 = 0xFF, r2 = 0xFF;
+     std::uint8_t lx = 0x80, ly = 0x80, rx = 0x80, ry = 0x80;
+     if (port == 0) read_keyboard(pressed, lx, ly, rx, ry);
+@@ -896,19 +926,24 @@
+             if (v <= 2000 || (pressed & bit)) return;
+             pressed |= bit;
+             pressure = static_cast<std::uint8_t>((v * 255 + 16383) / 32767);
+-            if (triggers) pressure = pedal_pressure(bit == kSquare, pressure);
++            if (triggers) pressure = pedal_pressure(bit == kSquare, pressure), pedals |= bit;
+         };
+         trigger(SDL_CONTROLLER_AXIS_TRIGGERLEFT, left_trigger, l2);
+         trigger(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, right_trigger, r2);
+         stick(pad, SDL_CONTROLLER_AXIS_LEFTX, SDL_CONTROLLER_AXIS_LEFTY, lx, ly);
+         stick(pad, SDL_CONTROLLER_AXIS_RIGHTX, SDL_CONTROLLER_AXIS_RIGHTY, rx, ry);
+     }
+-    if (port == 0 && wheel::enabled()) wheel::read(pressed, lx, l2, r2);
++    if (port == 0 && wheel::enabled()) {
++        std::uint8_t brake = 0, gas = 0;
++        wheel::read(pressed, lx, brake, gas);
++        if (brake) l2 = brake, pedals |= kSquare;
++        if (gas) r2 = gas, pedals |= kCross;
++    }
+     const bool unfocused = g_background && g_script.empty();
+     if (unfocused || g_menu.is_open() || wheel::step >= 0) g_block_input[port] = true;
+     if (g_block_input[port]) {
+         if (!unfocused && !pressed) g_block_input[port] = false;
+-        pressed = 0;
++        pressed = pedals = 0;
+         lx = ly = rx = ry = 0x80;
+         l2 = r2 = 0xFF;
+     } else {
+@@ -916,6 +951,7 @@
+     }
+     if (port == 0) wheel_force::poll(g_window, g_menu.is_open() || g_block_input[port], pressed, lx, r2, l2);
+     if (port == 0 && wheel::enabled()) l2 = pedal_pressure(true, l2), r2 = pedal_pressure(false, r2);
++    if (pedals) pedals_to_stick(pedals, pressed, ry, l2, r2);
+     static std::uint64_t last[2] = {~0ull, ~0ull};
+     const std::uint64_t state = pressed | (static_cast<std::uint64_t>(rx) << 16) | (static_cast<std::uint64_t>(ry) << 24) | (static_cast<std::uint64_t>(lx) << 32) |
+                                 (static_cast<std::uint64_t>(ly) << 40) | (static_cast<std::uint64_t>(l2) << 48) | (static_cast<std::uint64_t>(r2) << 56);
