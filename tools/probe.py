@@ -54,6 +54,8 @@ def main():
     parser.add_argument("--trace", action="append", default=[], choices=("io", "threads", "syscalls", "iop", "iop-hle"))
     parser.add_argument("--vu", choices=("interpret", "live"), default="live")
     parser.add_argument("--gs", choices=("cpu", "vulkan"), default="cpu", help="software or graphics card")
+    parser.add_argument("--draw-every", type=int, metavar="N",
+                        help="long software runs: draw only around every Nth frame, use with --every N")
     parser.add_argument("--sound", action="store_true", help="save the sound chip output as chip.wav")
     parser.add_argument("--inputs", type=Path, help="replay inputs.txt of a --drive run as plain pad input")
     parser.add_argument("--drive", metavar="OPTIONS", help="run tools/drive.py with these options")
@@ -92,6 +94,8 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
     env.update(PS2_EE_LIVE="0", PS2_NO_LOG_COPY="1")
     env.update({"PS2_GS": "cpu"} if args.gs == "cpu" else {"PS2_GS": "gpu", "PS2_GPU_BACKEND": "vulkan"})
+    if args.draw_every:
+        env["PS2_TEST_DRAW_EVERY"] = str(args.draw_every)
     if args.vu == "interpret":
         env["PS2_VU_INTERPRET"] = "1"
     else:

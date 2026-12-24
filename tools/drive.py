@@ -73,6 +73,10 @@ class Pilot:
         window = range(max(0, s["at"] - 5), min(len(trail), s["at"] + 60))
         s["at"] = at = min(window, key=lambda i: math.dist(trail[i], me))
         offset = math.dist(trail[at], me)
+        if not self.leader and (offset > 60 or at > 0.97 * len(trail) and v < 2):  # past the finish: hands off
+            s["parked"] = s.get("parked", 0) + 1
+            if s["parked"] > 60:
+                return 0, 128, v, offset
         ahead, look = at, 7 + 0.38 * v
         while ahead < len(trail) - 1 and math.dist(trail[ahead], me) < look:
             ahead += 1
@@ -145,8 +149,8 @@ def main():
     args = parser.parse_args()
     plan = registration(args.register) if args.register else {}
     state = json.loads((args.resume or args.path).read_text()) if args.resume or args.path else None
-    if args.path:
-        state.update(last=None, at=0, slow=0, back=0, test=0, sign=0)
+    if args.path and not args.resume:
+        state.update(last=None, at=0, slow=0, parked=0, back=0, test=0, sign=0)
     pilot = (args.follow or args.path) and Pilot(args.follow, args.pace, args.top, state)
     taps = [(int(f), BUTTONS[b]) for f, b in (item.split(":") for item in args.tap)]
     first, step, count = map(int, args.dump.split(":")) if args.dump else (0, 1, 0)

@@ -59,11 +59,29 @@ are data among the code or real instructions is not established.
 - Race sound, 47 s from the sound chip at 48 kHz: never silent for 20 ms, 69 clipped
   samples. It was measured, not listened to or compared with a console.
 - Time Attack offers the same six courses in both directions, with or without a ghost. The
-  mountain course starts with a 95 s countdown.
+  mountain course starts with a 95 s countdown; each checkpoint adds 45 s.
+- A complete downhill time attack (mountain course, forward, Honda Fit AT, software renderer):
+  FINISH, **5:06.414** with 3.60 s left (0:59.174, 1:58.127, 2:54.363, 3:46.614, 4:27.348).
+  5.7 km, from 331 m down to 13 m. The driver followed a stored path with pad input only and was
+  at most 6.5 m from it. No missing code entries.
+- Crests in that drive: the slope changes by at most 4 percentage points within a second
+  (frame 9388, 90 km/h). Pictures around four of the five strongest crests show the car on the
+  road. Where this drive and the Quick Race drive pass within 2 m of each other, their
+  heights differ by at most 0.14 m.
+- The game asks whether to save the ghost data; the cursor starts on No. After Yes, the card holds
+  the time (306414 ms). After a cold start with that card, the game reports the ghost data as
+  loaded, and the ghost car starts beside the player and drives away on the course map.
+  The course list itself showed no best time for the first course; other record screens were not opened.
+
+- Long runs can skip drawing (`--draw-every N`, [test-skip-draw.patch](../patches/test-skip-draw.patch)).
+  Checked over 7,950 frames against full drawing: same inputs, path, card and 44 pictures; the saved
+  states differ only in the graphics chip section.
 
 ## Not observed
 
-- A complete downhill course or its finish time, a time attack run, or a saved record.
+- The goal of the mountain course in Quick Race (all five checkpoints were passed, the run stopped
+  short of the goal), and a race against rivals in Main Race.
+- What happens to the time when the ghost data is not saved.
 - Sound by ear, and movie sound.
 - Comparison with a console or another emulator. In the countdown each digit
   is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
@@ -71,7 +89,7 @@ are data among the code or real instructions is not established.
 
 ## Next step
 
-1. Drive the whole downhill course; check crests and the finish time.
-2. Run a time attack, then restart and check that the record is still on the card.
+1. Drive the mountain course in Quick Race to its goal.
+2. Race against rivals in Main Race.
 3. Decide what the 41 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.
