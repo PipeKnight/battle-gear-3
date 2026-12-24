@@ -3,7 +3,7 @@
 Meaningful only while nothing else uses the machine, so run it alone. The input is the recorded race start
 (tests/race-start.inputs) given as --press and --axis, so no driver process takes part. Every measured run comes after an
 unmeasured one at the same scale, and the script fails if a measured run compiled or interpreted a vector program. Drawing is
-uncapped and goes to SDL's dummy video driver, so the figures leave out presenting to a real screen,
+uncapped (--limit: at the game's own speed) and goes to SDL's dummy video driver, so the figures leave out presenting to a real screen,
 and SDL does not draw the picture on the processor (PS2_NO_SDL_PICTURE). Adapted from perf.py of
 the Bomberman Kart project; the method comes from The Fast and the Furious.
 """
@@ -76,6 +76,17 @@ def measure(rows, skip=5):
             "interpreted_vector_calls": sum(int(r[6]) for r in rows)}
 
 
+def pace(rows, skip=65):
+    """The game at its own speed: how far it falls behind a steady 59.94 Hz clock. The first second settles the pace."""
+    step, behind, most, late = 1001 / 60, 0.0, 0.0, 0
+    wall = [float(r[1]) for r in rows[skip:]]
+    for ms in wall:
+        behind = max(0.0, behind + ms - step)
+        most, late = max(most, behind), late + (behind > step)
+    return {"frames": len(wall), "speed_percent": round(100 * step * len(wall) / sum(wall), 2), "frames_over_25_ms": sum(ms > 25 for ms in wall),
+            "frames_a_step_behind": late, "most_behind_ms": round(most, 1), "worst_ms": max(wall)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("disc", type=Path)
@@ -87,6 +98,7 @@ def main():
     parser.add_argument("--cores", type=int, nargs="+", default=[0, 2], help="how many of the allowed cores; 0: all")
     parser.add_argument("--scales", type=int, nargs="+", default=[1, 2])
     parser.add_argument("--profile", action="store_true", help="write perf.data in every measured run, not for speed figures")
+    parser.add_argument("--limit", action="store_true", help="measured runs at the game's own speed: does it keep up?")
     parser.add_argument("--check-state", action="store_true", help="save a state at the end of the unmeasured runs")
     args = parser.parse_args()
     work = args.work.resolve()
@@ -101,7 +113,7 @@ def main():
     inputs = presses(ROOT / "tests/race-start.inputs", end)
     results = {"allowed_cores": allowed, "load_before": os.getloadavg()}
 
-    def run(name, scale, cores, save=False, profile=False):
+    def run(name, scale, cores, save=False, profile=False, limited=False):
         folder = out / name
         folder.mkdir()
         env = {k: v for k, v in os.environ.items() if not k.startswith("PS2_")}
@@ -112,6 +124,8 @@ def main():
         command = [runner, work / "game" / PROGRAM, "--disc", disc, "--ntsc", "--load-state", state,
                    "--frames", str(end), "--window", "--game-dir", folder, "--quick-dir", folder, "--no-record", "--rtc", str(CLOCK),
                    "--misses", "misses.txt", *inputs]
+        if limited:
+            del env["PS2_NO_LIMIT"]
         if save:
             command += ["--save-state", f"{end - 10}:{folder / 'state.bin'}"]
         if profile:
@@ -163,16 +177,16 @@ def main():
             name = f"{len(cores)}-cores-{scale}x"
             for attempt in range(3):
                 shutil.rmtree(out / name, ignore_errors=True)
-                rows = run(name, scale, cores, profile=args.profile)
+                rows = run(name, scale, cores, profile=args.profile, limited=args.limit)
                 paused = max(float(r[1]) for r in rows[5:])
                 if paused < PAUSE:
                     break
                 print(f"{name}: paused for {paused / 1000:.0f} s, measuring again", flush=True)
             else:
                 raise RuntimeError(f"{name}: paused three times")
-            results[name] = measure(rows) | {"thread_cpu_ms": dict(sorted(per_frame.items(), key=lambda x: -x[1])), "first_unit": "".join(vu0_calls)}
+            results[name] = (pace if args.limit else measure)(rows) | {"thread_cpu_ms": dict(sorted(per_frame.items(), key=lambda x: -x[1])), "first_unit": "".join(vu0_calls)}
             print(name, json.dumps(results[name]), flush=True)
-            if known() != ready or results[name]["interpreted_vector_calls"]:
+            if known() != ready or sum(int(r[6]) for r in rows[5:]):
                 raise RuntimeError(f"{name}: a vector program was compiled or interpreted while measuring")
     results["load_after"] = os.getloadavg()
     results["vector_programs"] = len(ready)
