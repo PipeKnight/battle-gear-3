@@ -25,9 +25,10 @@ The packages for all three systems are built and checked on GitHub's machines wi
 - Nobody has checked the picture on a screen, the sound from speakers, a real controller, a real Windows PC or a real Mac.
 - I have not tried the Windows setup with a real disc yet.
 - Starting the game through RecompLauncher is untested.
-- Small menu text has missing lines, and the top two rows of the picture are black.
+- The top two rows of the picture are black with the graphics card renderer.
 - The game looks for one music file that is not on my disc image. I do not know whether the original disc has it.
-- I have not looked at night and rain courses, two players, the network modes or every menu.
+- I have not looked at two players, the network modes or every menu. Quick Race has a night course but none with rain.
+- Fast changing digits and fast moving edges can look doubled: the picture mixes two moments, as the game was made for an interlaced TV. The picture look "Clear motion" (F2) shows them one at a time, but fine lines may shimmer.
 - The first use of a new effect can stutter while it is compiled.
 
 If something is wrong, please [open an issue](https://github.com/PipeKnight/battle-gear-3/issues) with your system, your graphics card and the newest file from the `logs` folder.

@@ -82,6 +82,7 @@ saves private (`local/`).
 - `tools/perf.py` is adapted from the Bomberman Kart project; its method comes from The Fast and the Furious.
 - The switch that skips drawing ([test-skip-draw.patch](patches/test-skip-draw.patch)) comes
   from the Racing Battle project.
+- The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

@@ -101,5 +101,7 @@ upstream-timer-wait.patch
 upstream-vu0-known-flushed.patch
 upstream-vu-divide-flags.patch
 upstream-vif-lost-stream.patch
+field-lines.patch
+host-uploads.patch
 test-driver.patch
 test-skip-draw.patch

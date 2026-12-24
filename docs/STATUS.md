@@ -56,7 +56,8 @@ are data among the code or real instructions is not established.
 - The recorded inputs (`--inputs`) replay the race without the driver: all 134 pictures match.
 - Graphics card and software renderer from one saved state, 24 pictures of the same race:
   the card leaves the top two rows black. In the four pictures checked by row, no other row
-  differs visibly. Small HUD and menu text has missing lines in both renderers.
+  differs visibly. Small HUD and menu text has missing lines in both renderers: these
+  pictures hold one field each, see below.
 - Race sound, 47 s from the sound chip at 48 kHz: never silent for 20 ms, 69 clipped
   samples. It was measured, not listened to or compared with a console.
 - Time Attack offers the same six courses in both directions, with or without a ghost. The
@@ -209,8 +210,24 @@ are down it brakes, and an accelerator past its middle holds Cross; the car then
 In the key patterns C, D, G and H the right stick steers, and in B and F Cross is the brake. The controller test covers the way from a
 trigger to the stick, the runs above the way from the stick to the car. Nobody has driven with a real controller.
 
-**Older processors:** a build for SSE2 gives the same 32 pictures as the AVX2 build in the first 93 seconds of the time attack (frames 6120 to
-11700). Its speed was not measured.
+**Older processors:** in the time attack a build for SSE2 gives the same pictures as the AVX2 build for the first 93 seconds (32 of 32), and a build
+for SSE4.1 for the first 49 (17 of 17). Their speed was not measured.
+
+**Text on two fields:** the game draws 224 lines for each field and moves every second field by half a line. Its race times are 16 lines high
+in the texture and 8 on the screen, so one field holds the even lines and the next the odd ones. A TV shows them between each other. The window
+mixed both at the same height, which made 3, 8 and 0 look alike. [field-lines.patch](../patches/field-lines.patch) (`PS2_FIELD_LINES`) now puts the odd
+field half a line lower. Pictures of the window from three saved races and of the course page show complete digits and letters, also at the PS2's
+own resolution, with the software renderer and with the graphics card (1x, 3x and 4x, through WebGPU and SDL). They were judged by eye; there is no
+automatic test. Digits that change with every picture still overlap, and so do the edges of things that move fast. Pictures written with `--frames-dir` hold one field and keep the gaps.
+
+**Night and rain:** the course page names time and weather. In Quick Race the mountain course is driven at 2:00 at night, the other five
+by day; one is cloudy and none has rain, in either direction. The other modes have not been looked at for this.
+The night course, the intermediate, beginner and super advanced ones were driven on the graphics card; the advanced course and the
+reverse directions have not been driven.
+
+**Slow uploads:** with an NVIDIA card on Linux the upload of a picture's data can become so slow that a game shows 0.3 pictures a second until it is
+restarted; this was seen in sibling projects, not here. [host-uploads.patch](../patches/host-uploads.patch) from Racing Battle notices it and
+changes over to ordinary memory. The same race start with and without a forced change gave 19 equal pictures and the same final state.
 
 ## Not observed
 
