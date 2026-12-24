@@ -75,7 +75,6 @@ ps2-native-recomp-gs-clut-history.patch
 ps2-native-recomp-gs-clut-prefix.patch
 ps2-native-recomp-iop-loader-stack.patch
 ps2-native-recomp-iop-thread-start.patch
-ps2-native-recomp-z-intel-dx12-draw.patch
 ps2-native-recomp-z-headless-exit.patch
 load-pads.patch
 state-version-message.patch

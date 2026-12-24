@@ -28,6 +28,25 @@ def fixture():
     return (header + struct.pack("<8I", 1, 0x100, entry, entry, len(code), len(code), 5, 0x100)).ljust(0x100, b"\0") + code
 
 
+def first_unit(work, compiler):
+    """Translate and compile a made-up program of the first vector unit, as the setup does with the game's own."""
+    import backend
+    import build
+    upper = [15 << 21 | 2 << 16 | 3 << 11 | 1 << 6 | code for code in (0x28, 0x29, 0x2A, 0x2C, 0x2D)]  # ADD, MADD, MUL, SUB, MSUB on x, y, z, w
+    pairs = [(0x8000033C, word) for word in upper] + [(0x8000033C, 0x400002FF), (0x8000033C, 0x2FF)]  # the last but one ends it
+    image, out = work / "vu0-test.bin", work / "vu0-test"
+    image.write_bytes(b"".join(struct.pack("<2I", *pair) for pair in pairs).ljust(4096, b"\0"))
+    subprocess.run([work / ("build/vurecomp" + build.EXE), "-", out, "--vu0-image", image, "0"], check=True)
+    files = sorted(out.glob("*.cpp"))
+    if not any("vu0_" in file.read_text() for file in files):
+        raise SystemExit("The program of the first vector unit was not translated")
+    include = work / ("src-" + backend.revision()[:12]) / "runtime/include"
+    for file in files:
+        subprocess.run([compiler, "-std=c++20", "-O2", *build.simd_flags(compiler, "auto").split(), "-I", include, "-I", out, "-c", file,
+                        "-o", out / "test.o"], check=True)
+    print(f"Package: a program of the first vector unit translated and compiled, {len(files)} files")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("support", type=Path, help="the support folder of an unpacked package")
@@ -48,6 +67,7 @@ def main():
         subprocess.run([sys.executable, "-B", support / "tools/build.py", "--elf", program, "--work", work, "--downloads", support.parent / "downloads",
                         "--jobs", str(args.jobs), "--simd", "auto"], check=True)
         compiler = shutil.which(os.environ.get("CXX", "clang++"))
+        first_unit(work, compiler)
         env = desktop.environment(work, compiler, "software")
         env.update(PS2_PEEK="101000,4", SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", PS2_SDL_RENDERER="1", PS2_VU_LIVE_DELAY_MS="300")
         (work / "vu").mkdir()

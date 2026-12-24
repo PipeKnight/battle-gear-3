@@ -146,6 +146,7 @@ start still match the interpreter.
 - `focus-input`: `riding-input` already contains the same changes.
 - `gs-native32`: does not fit this patch stack. `z-parallel-draw` needs it and only helps Windows with
   Intel graphics.
+- `z-intel-dx12-draw`: needs `gs-native32` too; without it the Windows build stops at an unknown name.
 - `upstream-vu0-four-lanes`: `vu0-fast-calls` changes the same lines for the same purpose.
 - `upstream-decode-rows`: the version that goes with `decode-index` is still to be added.
 - `upstream-vu1-*`, `upstream-vu0-poll-loops` and `vu1-processor-cleanup`: they change the same generator code as the
