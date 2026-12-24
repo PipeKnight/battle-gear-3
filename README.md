@@ -26,6 +26,8 @@ log and `result.json` to a new `local/probe-*` folder.
 a copy of a card. `--drive "--follow 3"` drives along a rival's path with ordinary pad
 input and writes `inputs.txt`; `--inputs inputs.txt` replays that without the driver.
 `--reference SHA256SUMS` compares the frames that both lists have, and fails when there are none.
+`tools/perf.py IMAGE.iso` times 20 s of a race start on the graphics card, at 1x and 2x, on all allowed
+cores and on two; it needs an idle machine and the private state `local/grid.state` (frame 5560).
 `python3 -m unittest discover -s tests` needs no disc.
 
 ## Credits
@@ -35,6 +37,7 @@ input and writes `inputs.txt`; `--inputs inputs.txt` replays that without the dr
   renderer. [Local patches](patches/order.txt) carry the shared PS2 racing fixes.
 - The driver hook ([test-driver.patch](patches/test-driver.patch)) and the method of
   following a rival come from the sibling project Enthusia Professional Racing.
+- `tools/perf.py` is adapted from the Bomberman Kart project; its method comes from The Fast and the Furious.
 - The switch that skips drawing ([test-skip-draw.patch](patches/test-skip-draw.patch)) comes
   from the Racing Battle project.
 - [GT4Recomp](https://github.com/AlexWooz/gt4-staticrecomp/tree/fa4ce44e6083b317110bb82a3e63d9c3d023953c)

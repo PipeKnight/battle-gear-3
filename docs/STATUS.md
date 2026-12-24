@@ -89,7 +89,10 @@ are data among the code or real instructions is not established.
 - Sound by ear, and movie sound.
 - Comparison with a console or another emulator. In the countdown each digit
   is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
-- A window, speed, wheels, other platforms.
+- Speed on an idle machine. `tools/perf.py` is ready and ran through on the busy server; it reaches the
+  same main memory and cycle count at frame 6750 and 6760 as a normal replay. The rivals are close
+  for the first 5 s only.
+- A window, wheels, other platforms.
 
 ## Next step
 
