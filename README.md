@@ -91,4 +91,7 @@ saves private (`local/`).
 
 I use AI coding tools to help implement and test the port.
 
+The icon is the game's official cover art. It belongs to its owners, Taito and the Square Enix group, and is
+[not covered by the MIT licence](packaging/ICON.md).
+
 Unofficial fan project, unaffiliated with Taito or Sony Interactive Entertainment.

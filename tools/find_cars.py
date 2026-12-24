@@ -2,14 +2,13 @@
 import argparse
 from pathlib import Path
 
-import numpy as np
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--limit", type=int, default=60)
     args = parser.parse_args()
+    import numpy as np  # only this tool needs it, and only on the developer's computer
     files = sorted(args.folder.glob("ram_*.bin"))
     data = np.stack([np.fromfile(f, "<f4") for f in files])
     with np.errstate(all="ignore"):

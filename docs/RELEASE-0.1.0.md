@@ -32,6 +32,8 @@ The packages for all three systems are built and checked on GitHub's machines wi
 
 If something is wrong, please [open an issue](https://github.com/PipeKnight/battle-gear-3/issues) with your system, your graphics card and the newest file from the `logs` folder.
 
+The icon is the game's official cover art. It belongs to its owners, Taito and the Square Enix group, and is not covered by the MIT licence.
+
 I use AI coding tools to help implement and test the port.
 
 [Setup and controls](https://github.com/PipeKnight/battle-gear-3/blob/v0.1.0/README.md) · [Tested routes](https://github.com/PipeKnight/battle-gear-3/blob/v0.1.0/docs/STATUS.md) · [Checks and limitations](https://github.com/PipeKnight/battle-gear-3/blob/v0.1.0/docs/ACCEPTANCE.md)

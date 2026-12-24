@@ -129,7 +129,7 @@ def linux(stage, app, output, cache):
     entry.write_text(f"[Desktop Entry]\nType=Application\nName={TITLE} Recomp\nExec=AppRun\nIcon=battle-gear-3\n"
                      "Categories=Game;SportsGame;\nTerminal=true\n")
     (app / entry.name).symlink_to(entry.relative_to(app))
-    run("rsvg-convert", "-w", "256", "-h", "256", PACKAGING / "icon.svg", "-o", app / "battle-gear-3.png")
+    shutil.copyfile(PACKAGING / "icon.png", app / "battle-gear-3.png")
     (app / ".DirIcon").symlink_to("battle-gear-3.png")
     (app / "usr/share/metainfo").mkdir(parents=True)
     (app / f"usr/share/metainfo/{APP_ID}.appdata.xml").write_bytes(stamped("appdata.xml"))

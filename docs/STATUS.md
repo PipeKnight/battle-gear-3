@@ -178,6 +178,14 @@ first vector unit also matched the interpreter. Nobody has set the game up from 
 A manual start of the workflow with a version builds the files without "-dev", collects them with their checksums, attests
 where they come from and verifies that. It publishes nothing and has not been run here yet. The version stands in `tools/package.py` only.
 
+The first package run with the release build (31c4de7) stopped on all three systems: a test started a developer tool that needs numpy, which
+those machines do not have. The tool now asks for numpy only when it runs, and the test leaves out added Python packages.
+
+All packages carry the game's official cover as their icon; [ICON.md](../packaging/ICON.md) names its owners. With it the Windows program's
+icon is larger than the 64 KB in which Python looks for the end of an archive, so `tools/launcher_zip.py` opens the support files inside the
+program for the checks. The program itself reads them another way. The Linux packages with this icon were built and checked; the Windows and
+macOS packages have not been built with it yet.
+
 **Pedals:** with the options as they are after the first start, the game does not use how hard Cross and Square are pressed: pressures from
 1 to 255 (`tools/drive.py --pedals`) give the same speed. The triggers of the racing layout therefore act as on and off. The game
 has a page with controller settings that has not been examined for this.

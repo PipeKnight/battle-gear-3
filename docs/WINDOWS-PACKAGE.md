@@ -77,7 +77,7 @@ With those tools the package can also be tested without game data, as the workfl
 $tools = "C:\bg3\data\cache\portable"
 $env:PATH = "$tools\llvm-mingw\bin;$tools\cmake\bin;$tools\ninja;$env:PATH"
 $env:CXX = "clang++"
-python -m zipfile -e local\packages\BattleGear3-Windows-x64.exe local\check\support
+python -B tools\launcher_zip.py local\packages\BattleGear3-Windows-x64.exe local\check\support
 python -B tools\check_package.py local\check\support
 ```
 
