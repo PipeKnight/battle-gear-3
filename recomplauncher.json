@@ -38,7 +38,7 @@
       "id": "controller-layout", "label": "Controller layout", "in": "args",
       "choices": [
         {"label": "Classic", "args": ["--controls", "classic"]},
-        {"label": "Racing triggers", "args": ["--controls", "racing-triggers"]}
+        {"label": "Racing triggers (on and off only)", "args": ["--controls", "racing-triggers"]}
       ]
     }
   ],

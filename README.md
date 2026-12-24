@@ -28,7 +28,8 @@ straight to the game. Memory card, keys, quick saves and logs are kept in the da
 `~/Library/Application Support/BattleGear3Recomp`.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
-- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free.
+- `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers only work as on
+  and off so far: this game has not reacted to how far they are pressed (see [status](docs/STATUS.md)).
 - `--help` lists every option.
 
 ## Developing (Linux x64)
