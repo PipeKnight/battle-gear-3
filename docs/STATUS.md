@@ -64,7 +64,9 @@ are data among the code or real instructions is not established.
   FINISH, **5:06.414** with 3.60 s left (0:59.174, 1:58.127, 2:54.363, 3:46.614, 4:27.348).
   5.7 km, from 331 m down to 13 m. The driver followed a stored path with pad input only and was
   at most 6.5 m from it. No missing code entries.
-- Crests in that drive: the slope changes by at most 4 percentage points within a second
+- The same course in Quick Race against three rivals (Honda NSX, software renderer): FINISH,
+  4th of 4, 4:29.037, 10.5 s behind the winner; the replay starts afterwards. No missing code entries.
+- Crests in the time attack drive: the slope changes by at most 4 percentage points within a second
   (frame 9388, 90 km/h). Pictures around four of the five strongest crests show the car on the
   road. Where this drive and the Quick Race drive pass within 2 m of each other, their
   heights differ by at most 0.14 m.
@@ -82,8 +84,7 @@ are data among the code or real instructions is not established.
 
 ## Not observed
 
-- The goal of the mountain course in Quick Race (all five checkpoints were passed, the run stopped
-  short of the goal), and a race against rivals in Main Race.
+- A race against rivals in Main Race.
 - What happens to the time when the ghost data is not saved.
 - Sound by ear, and movie sound.
 - Comparison with a console or another emulator. In the countdown each digit
@@ -92,7 +93,6 @@ are data among the code or real instructions is not established.
 
 ## Next step
 
-1. Drive the mountain course in Quick Race to its goal.
-2. Race against rivals in Main Race.
-3. Decide what the 41 unsupported delay slots are, and compare the countdown and
+1. Race against rivals in Main Race.
+2. Decide what the 41 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.
