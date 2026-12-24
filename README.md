@@ -28,6 +28,8 @@ input and writes `inputs.txt`; `--inputs inputs.txt` replays that without the dr
 `--reference SHA256SUMS` compares the frames that both lists have, and fails when there are none.
 `tools/perf.py IMAGE.iso` times 20 s of a race start on the graphics card, at 1x and 2x, on all allowed
 cores and on two; it needs an idle machine and the private state `local/grid.state` (frame 5560).
+`tools/build.py --simd auto|avx2|sse4.1|sse2` picks the instruction set and `--build FOLDER` a second build
+folder; the build also compiles the first vector unit's programs from your disc (`tools/vu0.py`).
 `python3 -m unittest discover -s tests` needs no disc.
 
 ## Credits
@@ -40,6 +42,9 @@ cores and on two; it needs an idle machine and the private state `local/grid.sta
 - `tools/perf.py` is adapted from the Bomberman Kart project; its method comes from The Fast and the Furious.
 - The switch that skips drawing ([test-skip-draw.patch](patches/test-skip-draw.patch)) comes
   from the Racing Battle project.
+- Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
+  Kaido Battle 2, Enthusia Professional Racing and The Fast and the Furious (held textures, SSE4.1
+  and AVX2 builds).
 - [GT4Recomp](https://github.com/AlexWooz/gt4-staticrecomp/tree/fa4ce44e6083b317110bb82a3e63d9c3d023953c)
   by João Alano and contributors: entry point scanners.
 

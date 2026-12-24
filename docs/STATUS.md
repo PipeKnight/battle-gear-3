@@ -21,7 +21,7 @@ missing from this image; it is unknown whether the original disc has it.
 ## Translation
 
 92 units, 34,951 dispatch entries. The scanners added 267 seeds; the translator
-rejected 45, and 35 have no dispatch entry. There are 41 unsupported delay
+rejected 45, and 35 have no dispatch entry. There are 38 unsupported delay
 slots, all inside the program's code segment. No run reached one. Whether they
 are data among the code or real instructions is not established.
 
@@ -44,7 +44,7 @@ are data among the code or real instructions is not established.
 - Mountain course (Quick Race, fifth course, forward direction, 470 m of height in
   the menu): the first 28 seconds go downhill from 331 m to 313 m and the car stays on the road.
 - Main Race registration on a formatted private card: name, region, and the Entry ID and
-  Password printed in the game's manual (the same for every copy, according to the owner).
+  Password printed in the game's manual (the same for every copy).
   `tools/drive.py --register FILE` types them from a private file. The game accepted them,
   took one car for each class A to D and created `BISLPM-65434.GAMEDAT` (12 files); the
   card structure check passes.
@@ -82,20 +82,67 @@ are data among the code or real instructions is not established.
   Checked over 7,950 frames against full drawing: same inputs, path, card and 44 pictures; the saved
   states differ only in the graphics chip section.
 
+- Main Race, Battle Gear mode, class D, Honda Fit against one rival (Nissan March), 3 laps with pad
+  input only (software renderer): FINISH, 4:00.153, 9.469 s behind, "LOSE" (1:18.476, 1:19.522,
+  1:22.155). No missing code entries. A win was not tried.
+
+## Speed
+
+The game needs 60 frames per second, 16.7 ms per frame. An older SSE2 build ran the race start at about 35 on
+slow cores (1x and 2x alike). The emulation thread was the limit: about 70% of its time went into interpreting
+programs of the first vector unit, about 3,300 calls per frame.
+
+- `tools/vu0.py` takes that unit's 4 KiB program block from the player's boot program and compiles it with the
+  build ([vu0-image.patch](../patches/vu0-image.patch)).
+- Several of the programs share an ending that jumps through a register;
+  [vu0-fixed-jumps.patch](../patches/vu0-fixed-jumps.patch) lets the generator follow it. All 11 start addresses compile.
+- [vu0-fast-calls.patch](../patches/vu0-fast-calls.patch) adds four lanes at once with AVX2 and leaves out the
+  safety copy (6 of the 11 programs) and the loop check (5 of 11) where they cannot matter.
+
+| Build, 1x, busy machine | Emulation thread, CPU ms per frame | Average fps |
+|---|---|---|
+| Interpreted programs | 37.3 | not comparable |
+| Compiled programs | 18.2 | 47.2 |
+| and faster calls | 15.6 | 53.4 |
+
+These figures come from a shared machine and are only a hint; a quiet measurement of this build is still open.
+The figure of 35 includes SDL drawing the picture on the processor, which a player's window does not do;
+`tools/perf.py` now switches that off.
+
+With `PS2_VU0_VERIFY=1` every compiled call is compared with the interpreter: 16.9 million calls in a race
+start (1,640 frames), a time attack start (2,340) and the start of a Main Race (1,600), no mismatches, none
+interpreted. Boot to the garage starts no program on this unit. The generator's tests pass with SSE2 and
+AVX2; the game itself has run with this patch stack only as an AVX2 build.
+
+A replay of the whole time attack (26,400 frames) gives the same 114 pictures and the same final state with and
+without the faster calls. Against the stack before the shared patches, main memory is the same; 43 bytes
+of the state differ outside it, among them clock times a few cycles apart in the I/O processor's part (not traced
+to one patch). [texel-rounding.patch](../patches/texel-rounding.patch), a deliberate rendering fix,
+changes 15 of the 114 pictures, in 2 to 12 pixels by one colour step each; without it all 114 match.
+
+## Shared patches left out
+
+- `focus-input`: `riding-input` already contains the same changes.
+- `gs-native32`: does not fit this patch stack. `z-parallel-draw` needs it and only helps Windows with
+  Intel graphics.
+- `upstream-vu0-four-lanes`: `vu0-fast-calls` changes the same lines for the same purpose.
+- The remaining `upstream-*` patches and `decode-index`, `vif-in-place`, `build-simd`, `iop-start-args`,
+  `exact-lines` and `quick-load-version-notice`: not tried in this game yet.
+- Achievements and multitap: separate features, not fixes.
+
 ## Not observed
 
-- A race against rivals in Main Race.
 - What happens to the time when the ghost data is not saved.
 - Sound by ear, and movie sound.
 - Comparison with a console or another emulator. In the countdown each digit
   is drawn four times across the screen ("5555" to "1111"); this may be the original effect.
-- Speed on an idle machine. `tools/perf.py` is ready and ran through on the busy server; it reaches the
+- Speed on an idle machine. `tools/perf.py` runs through on a busy machine; it reaches the
   same main memory and cycle count at frame 6750 and 6760 as a normal replay. The rivals are close
   for the first 5 s only.
 - A window, wheels, other platforms.
 
 ## Next step
 
-1. Race against rivals in Main Race.
-2. Decide what the 41 unsupported delay slots are, and compare the countdown and
+1. Measure speed on an idle machine, then on a weak one.
+2. Decide what the 38 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.

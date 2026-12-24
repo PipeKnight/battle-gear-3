@@ -21,7 +21,8 @@ def inventory(gt4, tool, elf, extra, generated):
     inputs.extend(gt4 / "scripts" / name for name in
                   ("ee_entry_ledger.py", "ee_symbols.py", "spec2_entry_seeds.py"))
     return {"inputs": {path.name: fingerprint(path) for path in inputs},
-            "units": {path.name: fingerprint(path) for path in generated.iterdir() if path.is_file()}}
+            "units": {path.name: fingerprint(path) for path in generated.iterdir()
+                      if path.is_file() and not path.name.startswith("vu1_")}}  # those are made by vu0.py
 
 
 def translate(tool, elf, output, entries=None):
@@ -91,7 +92,8 @@ def main():
         names = {path.name for path in staged.iterdir()} | {path.name for path in output.iterdir()}
         wanted = set(p.name for p in units) | {"table.cpp", "units.hpp"}
         for name in names - wanted:
-            print("Extra generated file:", name)
+            if not name.startswith("vu1_"):
+                print("Extra generated file:", name)
         for stale in output.glob("unit_*.cpp"):
             if stale.name not in wanted:
                 stale.unlink()

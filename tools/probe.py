@@ -66,6 +66,8 @@ def main():
     parser.add_argument("--memcard", type=Path, help="card image; the run uses and keeps a copy, card.ps2")
     parser.add_argument("--trace", action="append", default=[], choices=("io", "threads", "syscalls", "iop", "iop-hle"))
     parser.add_argument("--vu", choices=("interpret", "live"), default="live")
+    parser.add_argument("--build", default="build", help="folder of the runner in the work folder, such as build-avx2")
+    parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE", help="extra setting for the runner")
     parser.add_argument("--gs", choices=("cpu", "vulkan"), default="cpu", help="software or graphics card")
     parser.add_argument("--draw-every", type=int, metavar="N",
                         help="long software runs: draw only around every Nth frame, use with --every N")
@@ -79,11 +81,12 @@ def main():
         parser.error("Capture at least once")
     work = args.work.resolve(strict=True)
     game = work / "game"
+    vu = work / args.build.replace("build", "vu", 1)  # vector programs belong to one runner
     disc = args.disc.resolve(strict=True)
     subprocess.run([sys.executable, "-B", Path(__file__).with_name("disc.py"), disc, game], check=True)
     folder = Path(tempfile.mkdtemp(prefix="probe-", dir=work))
     print(f"Probe: {folder}", flush=True)
-    command = [work / "build/ps2run", PROGRAM, "--disc", disc, "--ntsc", "--frames", str(args.frames),
+    command = [work / args.build / "ps2run", PROGRAM, "--disc", disc, "--ntsc", "--frames", str(args.frames),
                "--frame-every", str(args.every), "--frames-dir", folder, "--misses", folder / "misses.txt",
                "--quick-dir", folder, "--no-record", "--rtc", str(CLOCK)]
     for option, values in (("--press", args.press), ("--axis", args.axis)):
@@ -109,11 +112,12 @@ def main():
     env.update({"PS2_GS": "cpu"} if args.gs == "cpu" else {"PS2_GS": "gpu", "PS2_GPU_BACKEND": "vulkan"})
     if args.draw_every:
         env["PS2_TEST_DRAW_EVERY"] = str(args.draw_every)
+    env.update(item.split("=", 1) for item in args.env)
     if args.vu == "interpret":
         env["PS2_VU_INTERPRET"] = "1"
     else:
-        (work / "vu").mkdir(exist_ok=True)
-        env.update(PS2_VU_LIVE=str(work / "vu"), PS2_VU_LIVE_DRAIN="1", PS2_VU_LIVE_JOBS="2",
+        vu.mkdir(exist_ok=True)
+        env.update(PS2_VU_LIVE=str(vu), PS2_VU_LIVE_DRAIN="1", PS2_VU_LIVE_JOBS="2",
                    PS2_VU_CXX=shutil.which(os.environ.get("CXX", "clang++")))
     if args.sound:
         env["PS2_DUMP_AUDIO"] = str(folder / "chip.wav")
