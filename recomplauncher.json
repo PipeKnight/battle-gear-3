@@ -10,12 +10,12 @@
     "check": {"iso9660": "BG3ZPACK.ARC", "ids": ["SLPM-65434"]}
   }],
   "prepare": {
-    "program": ["BattleGear3-Windows-x64.exe", "BattleGear3-Linux-x64.AppImage", "BattleGear3.app"],
+    "program": ["BattleGear3-Windows-x64.exe", "BattleGear3-Linux-x64.AppImage", "AppRun", "BattleGear3.app"],
     "args": ["--prepare", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
     "label": "Compile the game from your disc and prepare its vector programs"
   },
   "start": {
-    "program": ["BattleGear3-Windows-x64.exe", "BattleGear3-Linux-x64.AppImage", "BattleGear3.app"],
+    "program": ["BattleGear3-Windows-x64.exe", "BattleGear3-Linux-x64.AppImage", "AppRun", "BattleGear3.app"],
     "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
   },
   "settings": [

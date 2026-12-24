@@ -1,5 +1,7 @@
 """The player's options and the package versions. No game data."""
 import json
+import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -18,10 +20,19 @@ class Program(unittest.TestCase):
 
 class Player(unittest.TestCase):
     def test_every_tool_starts_with_the_portable_python(self):
-        """The portable Python for Windows does not look for modules beside a script; -I does the same here."""
-        for name in ("backend", "build", "desktop", "disc", "translate", "vu0"):
-            with self.subTest(name):
-                subprocess.run([sys.executable, "-I", "-B", ROOT / f"tools/{name}.py", "--help"], check=True, stdout=subprocess.DEVNULL)
+        """The portable Python for Windows does not look for modules beside a script; -I does the same here.
+        --help must work without other programs and change nothing."""
+        icons = [(ROOT / f"packaging/icon.{kind}").stat().st_mtime_ns for kind in ("ico", "icns")]
+        packaged = subprocess.check_output([sys.executable, "-I", "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); import package; "
+                                            "print(*package.TOOLS)", ROOT / "tools"], text=True).split()
+        packaged = [Path(name).stem for name in packaged if name.endswith(".py")]
+        self.assertIn("build", packaged)
+        for path in sorted((ROOT / "tools").glob("*.py")):
+            with self.subTest(path.stem):
+                packaged = [name for name in packaged if name != path.stem]
+                subprocess.run([sys.executable, "-I", "-B", path, "--help"], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, PATH=""))
+        self.assertEqual(icons, [(ROOT / f"packaging/icon.{kind}").stat().st_mtime_ns for kind in ("ico", "icns")])
+        self.assertEqual(packaged, [], "packaged tools that do not exist")
 
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
@@ -42,10 +53,20 @@ class Player(unittest.TestCase):
             with self.assertRaises(ValueError):
                 icons.read_icns(damaged)
 
-    def test_versions_agree(self):
-        version = next(line.split('"')[1] for line in (ROOT / "tools/package.py").read_text(encoding="utf-8").splitlines() if line.startswith("VERSION"))
-        self.assertIn(f'AssemblyInformationalVersion("{version}")', (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
-        self.assertIn(f'release version="{version.split("-")[0]}"', (ROOT / "packaging/appdata.xml").read_text(encoding="utf-8"))
+    def test_the_version_stands_in_one_place(self):
+        import package
+        for name in ("Launcher.cs", "appdata.xml"):
+            source, result = (ROOT / "packaging" / name).read_text(encoding="utf-8"), package.stamped(name).decode()
+            self.assertTrue("@NUMBER@" in source and package.NEXT not in source, f"{name} has a version of its own")
+            self.assertFalse(re.findall("@[A-Z]+@", result), name)
+        self.assertTrue((ROOT / f"docs/RELEASE-{package.NEXT}.md").is_file())
+
+        def version(wanted):
+            code = "import sys; sys.path.insert(0, 'tools'); import package; print(package.VERSION)"
+            return subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=dict(os.environ, RELEASE_VERSION=wanted), capture_output=True, text=True)
+        self.assertEqual(version("").stdout.strip(), package.NEXT + "-dev")
+        self.assertEqual(version(package.NEXT).stdout.strip(), package.NEXT)
+        self.assertNotEqual(version("9.9.9").returncode, 0)
 
 
 if __name__ == "__main__":

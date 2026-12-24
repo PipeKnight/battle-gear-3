@@ -12,20 +12,29 @@ observed and [open checks](docs/ACCEPTANCE.md) for what is missing.
 No game data is included. You need an `.iso` image of your own disc. Main Race asks once for the Entry ID and Password
 printed in the game's manual.
 
-## Playing
+## Download
 
-This is how it will work once there are packages.
+There is no release yet. Finished versions will be on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
 
 | System | File | Needed first |
 | --- | --- | --- |
-| Windows x64 | `BattleGear3-Windows-x64.exe`, or the Easy Setup ZIP for RecompLauncher | nothing; the first start downloads the build tools |
+| Windows x64 | `BattleGear3-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
 | Linux x64 | `BattleGear3-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
-| macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg` | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
-Start it and choose your disc image. The first start builds the game, which takes several minutes. Later starts go
-straight to the game. Memory card, keys, quick saves and logs are kept in the data folder:
-`%LOCALAPPDATA%\BattleGear3Recomp`, `~/.local/share/BattleGear3Recomp` or
-`~/Library/Application Support/BattleGear3Recomp`.
+The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher.
+`SHA256SUMS` lists the checksums. Where the files come from can be checked with GitHub's tool:
+
+```sh
+gh attestation verify BattleGear3-Windows-x64.exe --repo PipeKnight/battle-gear-3
+```
+
+## Playing
+
+Start it and choose your disc image. The first start builds the game, which takes several minutes and about 210 MB, on
+Windows about 1 GB more for the build tools. Later starts go straight to the game. Keep the image where it is. Memory
+card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\BattleGear3Recomp`,
+`~/.local/share/BattleGear3Recomp` or `~/Library/Application Support/BattleGear3Recomp`.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers only work as on
@@ -79,5 +88,7 @@ saves private (`local/`).
   exoteric33, Stilgear and AsuraSerph; each file names its commits.
 - [GT4Recomp](https://github.com/AlexWooz/gt4-staticrecomp/tree/fa4ce44e6083b317110bb82a3e63d9c3d023953c)
   by João Alano and contributors: entry point scanners.
+
+I use AI coding tools to help implement and test the port.
 
 Unofficial fan project, unaffiliated with Taito or Sony Interactive Entertainment.

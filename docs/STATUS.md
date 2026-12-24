@@ -167,17 +167,16 @@ the unpacked package and my disc:
 - `tools/check_profile.py` plays the launcher's part with the AppImage: a wrong file is refused, the game starts with every
   setting, and memory card and `keys.ini` are where the profile says.
 
-| RecompLauncher feature | Covered by `recomplauncher.json` |
-| --- | --- |
-| Easy Setup | yes |
-| Settings in the Launcher | yes: display, resolution, controller layout |
-| Save Backups | yes: memory card and key settings, not quick saves |
-| Setup Step | yes |
-| Checks the Player's Copy | yes: serial SLPM-65434 |
-| Mods | no |
+RecompLauncher itself has not run the profile, and the score on its card is unknown. The profile claims five of its six
+features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
 
-RecompLauncher itself has not run the profile, and the score on its card is unknown. The packages for Windows and
-macOS have not been built yet.
+The [workflow](../.github/workflows/packages.yml) built all three packages from commit 43242a2
+([run 51640766452](https://github.com/PipeKnight/battle-gear-3/actions/runs/51640766452)). On Windows, Linux and macOS the runtime from the
+unpacked package was compiled and run with a made-up program. On Linux and macOS the compiled programs of the
+first vector unit also matched the interpreter. Nobody has set the game up from a disc on Windows or macOS.
+
+A manual start of the workflow with a version builds the files without "-dev", collects them with their checksums, attests
+where they come from and verifies that. It publishes nothing and has not been run here yet. The version stands in `tools/package.py` only.
 
 **Pedals:** with the options as they are after the first start, the game does not use how hard Cross and Square are pressed: pressures from
 1 to 255 (`tools/drive.py --pedals`) give the same speed. The triggers of the racing layout therefore act as on and off. The game

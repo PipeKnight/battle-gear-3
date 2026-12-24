@@ -12,7 +12,8 @@ import sys
 import tempfile
 import time
 
-from disc import PROGRAM
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python does not add it
+from disc import PROGRAM  # noqa: E402
 
 CLOCK = 1072915200  # 1 January 2004 UTC
 
