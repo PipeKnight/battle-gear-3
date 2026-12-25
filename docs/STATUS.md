@@ -317,9 +317,19 @@ by day; one is cloudy and none has rain, in either direction. The other modes ha
 The first minutes were driven with the software renderer: 60 to 61 seconds of racing each, against three or four rivals. The course page showed the
 chosen course and direction, no translated code was missing, and seven pictures of each race were looked at; none showed an error.
 
-**Slow uploads:** with an NVIDIA card on Linux the upload of a picture's data can become so slow that a game shows 0.3 pictures a second until it is
-restarted; this was seen in sibling projects, not here. [host-uploads.patch](../patches/host-uploads.patch) from Racing Battle notices it and
-changes over to ordinary memory. The same race start with and without a forced change gave 19 equal pictures and the same final state.
+**Slow uploads:** with an NVIDIA card on Linux the upload of a picture's data can become so slow that a game stays slow until it is restarted. The test computer shows
+this when several games start at the same moment. [host-uploads.patch](../patches/host-uploads.patch) from Racing Battle notices it and changes over to ordinary memory.
+**Version 0.1.1 and 0.1.0 still have this fault in the menus:** their form of the patch looks only at uploads of 1 MB or more, and those of the menus have 0.1 MB. The form for 0.1.2
+adds up the time that small uploads lose. 100 starts of the opening on 25 December 2026, four at a time, 50 with each form:
+
+| Form | Slow starts | Changed over | Last 100 pictures of the slow starts | Changed over in a healthy start |
+|---|---|---|---|---|
+| 0.1.1 | 10 | 0 | 15 to 28 a second | 0 of 40 |
+| 0.1.2 | 15 | 15 | 60 a second | 0 of 35 |
+
+It changes over after 20 to 24 slow uploads, which cost 0.25 to 0.3 seconds together. Two starts that changed over by themselves went on through the menus into the race: all 94 and 98
+pictures compared equal those of healthy starts bit for bit. In the race they were slower than the healthy starts beside them, 5 and 10 pictures a second against 13 to 16 with four games at
+once and no speed limit; the reason is not known yet.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
