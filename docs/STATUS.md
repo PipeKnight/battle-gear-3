@@ -328,8 +328,20 @@ adds up the time that small uploads lose. 100 starts of the opening on 25 Decemb
 | 0.1.2 | 15 | 15 | 60 a second | 0 of 35 |
 
 It changes over after 20 to 24 slow uploads, which cost 0.25 to 0.3 seconds together. Two starts that changed over by themselves went on through the menus into the race: all 94 and 98
-pictures compared equal those of healthy starts bit for bit. In the race they were slower than the healthy starts beside them, 5 and 10 pictures a second against 13 to 16 with four games at
-once and no speed limit; the reason is not known yet.
+pictures compared equal those of healthy starts bit for bit.
+
+In the race, however, such starts stayed slow, at 8 and 12.5 pictures a second without the speed limit. A profile of both shows why: the textures that come with the game's image uploads are
+written by another thread, and that write still took the slow way. It cost about two thirds of the processor time, 106 to 115 ms a picture in all. Since then these uploads change over
+as well, and each of the two threads notices slow uploads by itself. Measured with that form on 25 December 2026:
+
+| Check | Result |
+|---|---|
+| Race start alone, no speed limit, usual way | 69.7 and 72.9 pictures a second |
+| The same through ordinary memory | 73.7 and 70.7 pictures a second |
+| Race pictures at 1x and 2x, ordinary memory against the usual way | 50 of 50 equal at each size |
+| Race pictures at 1x, texture uploads slowed on purpose until the game changed over | 50 of 50 equal, no texture upload on the usual way afterwards |
+
+**Still open:** 320 more starts on a quieter computer did not show the fault once. So the race speed of a start that has the fault by itself is not yet measured with this form.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
