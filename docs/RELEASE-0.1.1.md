@@ -4,6 +4,7 @@ This version is in development. These notes grow with it.
 
 - Things that move fast no longer show double, and running digits no longer overlap with the number before. Lettering in front of a moving picture stays complete.
 - The game now also starts on a computer without a usable sound driver, without sound.
+- Without a sound device the opening and the menus no longer run about 3 % too fast.
 
 ### Known limits
 

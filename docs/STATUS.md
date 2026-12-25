@@ -290,6 +290,23 @@ changes over to ordinary memory. The same race start with and without a forced c
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
 and the game itself ran its first 900 frames that way. A driver without a device already worked: the game then runs by the clock alone.
 
+**Speed of the game's clock:** 1,500 pictures of the opening and menus on the test computer, 25 December 2026; the game's own rate is 60 pictures a second.
+
+| Sound | 0.1.0 | with [silent-clock.patch](../patches/silent-clock.patch) |
+|---|---|---|
+| a device with an exact 48 kHz clock | 60.0 | 60.0 |
+| SDL's dummy device | 60.5 | not measured |
+| no device | 61.9 | 60.0 |
+| no driver | 63.4 (with sound-driver.patch) | 60.0 |
+
+The dummy device sleeps whole milliseconds, 21 instead of 21.33 for each block, so only tests with it run fast or slow by up to 1 %. Without a device the
+game did run too fast: a wait ended up to 1 ms early, and when the next picture was ready before that moment, its wait was left out. The race start, whose
+pictures take longer, held 60.0 in both versions. The test is `ps2frameclocktest`. Two of five runs without a device fell to 22 pictures a second for
+another reason, the slow uploads below.
+
+At the game's own speed, on a quiet machine with the dummy device, 0.1.0 keeps up with the race start at 1x on four slow cores (0 of 1,134 pictures a step
+behind). On two, 958 and 985 of 1,134 were a step behind, by up to 161 ms, partly because the dummy device woke late there; the longest picture took 18.6 ms.
+
 ## Not observed
 
 - What happens to the time when the ghost data is not saved.
