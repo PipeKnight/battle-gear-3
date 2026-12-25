@@ -121,6 +121,13 @@ Measured on a quiet machine with the build of the last row (in brackets: without
 | 2 | 1x | 76.8 (74.3) | 42.4 (41.6) | 143 (184) |
 | 2 | 2x | 64.1 (61.2) | 34.9 (34.3) | 474 (602) |
 
+Version 0.1.0 on the same slow cores, 1x, 25 December 2026, machine otherwise idle, same 1,194 frames. The picture was not shown in a window, so that step is missing here:
+
+| Cores | Average fps | Middle frame | Slowest 5 % / 1 % from | Worst frame | 1% low | Frames over 16.7 ms |
+|---|---|---|---|---|---|---|
+| 4 | 121.1 | 8.2 ms | 8.8 ms / – | 9.0 ms | 111.6 | 0 |
+| 2 | 97.9 | 9.3 ms | 15.0 ms / 17.9 ms | 19.2 ms | 54.1 | 31 |
+
 CPU time per frame at 1x without the 14 patches: emulation thread 10.8 ms, second vector unit 8.7 ms, graphics 5.3 ms (8.4 ms at 2x). Eight
 slow cores are enough. On two, the average is above 60, but long frames remain.
 The figure of 35 includes SDL drawing the picture on the processor, which a player's window does not do;
@@ -251,7 +258,9 @@ In that patch it is enough that one of the two kinds of field has stood still. H
 goes through the same few digits again and again, so a part of one can stand still in one kind of field. [field-motion-both.patch](../patches/field-motion-both.patch)
 (`PS2_FIELD_MOTION=2`) asks for both kinds. Counted over 150 pictures at the bridge and 140 at night, with the software renderer: fixed lettering beside
 moving things is complete in 99.8 and 97.9 percent of its pixels, against 64 and 84 without the two patches, and no pixel that changes at that moment is mixed.
-Edges of letters that lie in one kind of field only stay uncompleted, so a few jagged spots remain. Window pictures from the graphics card agree: the
+Edges of letters that lie in one kind of field only stay uncompleted, so a few jagged spots remain. A second count compared the
+last three digits of the running time with the known shape of each digit: `field-motion.patch` alone leaves nothing of an older number (0 of 610 pictures). With all three
+patches the middle digit keeps up to 5 faint pixels in every sixth picture, when it is a 1: there its line always lies dark in one kind of field and lit in the other. Window pictures from the graphics card agree: the
 bridge at 1x and 4x through WebGPU and at 3x through SDL, at 3x with every seventh picture left out, the start gate and the night race at 2x, and the result screen.
 
 At 4x on the graphics card of the test computer the first patch takes 0.4 ms more for each picture; the time of the other two was not measured reliably.
@@ -263,16 +272,23 @@ by day; one is cloudy and none has rain, in either direction. The other modes ha
 
 | Course in Quick Race | Forward | Reverse |
 | --- | --- | --- |
-| 1, 初級 (beginner) | driven to the finish | not driven |
-| 2, 中級 (intermediate) | first 33 seconds, graphics card | not driven |
-| 3, 上級 (advanced) | not driven | not driven |
-| 4, 超上級 (super advanced), cloudy | first 33 seconds, graphics card | not driven |
-| 5, 弩級 (mountain), night | driven to the finish; the start also on the graphics card | not driven |
-| 6, 超弩級 | not driven | not driven |
+| 1, 初級 (beginner) | driven to the finish | first minute |
+| 2, 中級 (intermediate) | first 33 seconds, graphics card | first minute |
+| 3, 上級 (advanced) | first minute | first minute |
+| 4, 超上級 (super advanced), cloudy | first 33 seconds, graphics card | first minute |
+| 5, 弩級 (mountain), night | driven to the finish; the start also on the graphics card | first minute |
+| 6, 超弩級 | first minute | first minute |
+
+The first minutes were driven with the software renderer: 60 to 61 seconds of racing each, against three or four rivals. The course page showed the
+chosen course and direction, no translated code was missing, and seven pictures of each race were looked at; none showed an error.
 
 **Slow uploads:** with an NVIDIA card on Linux the upload of a picture's data can become so slow that a game shows 0.3 pictures a second until it is
 restarted; this was seen in sibling projects, not here. [host-uploads.patch](../patches/host-uploads.patch) from Racing Battle notices it and
 changes over to ordinary memory. The same race start with and without a forced change gave 19 equal pictures and the same final state.
+
+**No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
+[sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
+and the game itself ran its first 900 frames that way. A driver without a device already worked: the game then runs by the clock alone.
 
 ## Not observed
 

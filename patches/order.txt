@@ -106,5 +106,6 @@ field-motion.patch
 field-motion-text.patch
 field-motion-both.patch
 host-uploads.patch
+sound-driver.patch
 test-driver.patch
 test-skip-draw.patch

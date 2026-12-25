@@ -88,8 +88,9 @@ def main():
         if not built or not loaded or int(loaded[1]) != built or "new vector programs compiled" in logs["window again"]:
             raise SystemExit(f"Vector programs were not reused:\n{logs['window again'][-4000:]}")
         print(f"Package: runner built and run headless and in a window; {built} vector programs compiled once and reused")
-        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2fieldmotiontest"], check=True)
+        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest"], check=True)
         subprocess.run([work / ("build/ps2fieldmotiontest" + desktop.EXE)], cwd=work, check=True, timeout=120)
+        subprocess.run([work / ("build/ps2startsdltest" + desktop.EXE)], cwd=work, check=True, timeout=120)
         for layout, pedals in (("classic", ""), ("racing-triggers", ""), ("wheel", ""), *((name, desktop.PEDALS) for name in ("racing-triggers", "wheel"))):
             subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL,
                            env=dict(env, PS2_PAD_PROFILE=layout, **({"PS2_PAD_PEDAL_STICK": pedals} if pedals else {})))
