@@ -340,8 +340,16 @@ as well, and each of the two threads notices slow uploads by itself. Measured wi
 | The same through ordinary memory | 73.7 and 70.7 pictures a second |
 | Race pictures at 1x and 2x, ordinary memory against the usual way | 50 of 50 equal at each size |
 | Race pictures at 1x, texture uploads slowed on purpose until the game changed over | 50 of 50 equal, no texture upload on the usual way afterwards |
+| Pictures from power-on into the race, both kinds of uploads slowed on purpose in the menus, against ordinary memory from the start | 110 of 110 equal |
 
-**Still open:** 320 more starts on a quieter computer did not show the fault once. So the race speed of a start that has the fault by itself is not yet measured with this form.
+Two starts that had the fault by themselves changed over in the menus and were followed into the race, again without the speed limit:
+
+| Form | Race speed of starts with the fault | Processor time a picture |
+|---|---|---|
+| before | 8.0 and 12.5 pictures a second | 115 and 106 ms |
+| now | 70.3 and 59.8 pictures a second | 37 and 36 ms |
+
+That is in the range of the healthy race starts above. The fault itself is rare and depends on what else the computer does: 320 starts in a quieter hour did not show it once.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
