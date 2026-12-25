@@ -2,7 +2,7 @@ This version is in development. These notes grow with it.
 
 ### Changes since 0.1.1
 
-- **NVIDIA cards on Linux:** a start could stay at about 20 pictures a second in the menus. The game now notices this and uses another way to the card, after which the menus and the race run at full speed. This was tested on one computer, with two such starts followed into the race. Versions 0.1.0 and 0.1.1 have this fault; starting the game again helps there.
+- **NVIDIA cards on Linux:** a start could stay at about 20 pictures a second in the menus. The game now notices this and uses another way to the card, after which the menus ran at full speed again. Two such starts were followed into the race on one busy computer: they reached 60 and 70 pictures a second without the speed limit, where full speed is 60. Versions 0.1.0 and 0.1.1 have this fault; starting the game again helps there.
 
 ### Known limits
 

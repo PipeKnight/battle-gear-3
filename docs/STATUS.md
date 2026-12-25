@@ -349,7 +349,7 @@ Two starts that had the fault by themselves changed over in the menus and were f
 | before | 8.0 and 12.5 pictures a second | 115 and 106 ms |
 | now | 70.3 and 59.8 pictures a second | 37 and 36 ms |
 
-That is in the range of the healthy race starts above. The fault itself is rare and depends on what else the computer does: 320 starts in a quieter hour did not show it once.
+The healthy race starts above reached 70 to 74, at another time; the computer was busier during the start with 59.8. The fault itself is rare and depends on what else the computer does: 320 starts in a quieter hour did not show it once.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
