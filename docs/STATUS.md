@@ -128,6 +128,28 @@ Version 0.1.0 on the same slow cores, 1x, 25 December 2026, machine otherwise id
 | 4 | 121.1 | 8.2 ms | 8.8 ms / – | 9.0 ms | 111.6 | 0 |
 | 2 | 97.9 | 9.3 ms | 15.0 ms / 17.9 ms | 19.2 ms | 54.1 | 31 |
 
+The program of version 0.1.1 on the same slow cores with an NVIDIA RTX 4000 SFF Ada, 25 December 2026, machine otherwise idle: 669 pictures of the same race start, without the speed
+limit, drawn straight to a window of 64x48. 60 pictures a second are full speed; 16.7 ms is the time for one.
+
+| Resolution | Cores | Average fps | Slowest 5 % | Slowest 1 % | Worst picture | Over 16.7 ms |
+|---|---|---|---|---|---|---|
+| 1x | 2 | 86.3 | 56.9 | 50.5 | 20.3 ms | 19 |
+| 1x | 4 | 120.6 | 113.9 | 112.7 | 8.9 ms | 0 |
+| 1x | 8 | 123.5 | 116.9 | 115.7 | 8.7 ms | 0 |
+| 2x | 2 | 76.4 | 51.0 | 45.3 | 24.5 ms | 84 |
+| 2x | 4 | 115.5 | 81.6 | 69.3 | 17.1 ms | 1 |
+| 2x | 8 | 123.0 | 116.1 | 114.0 | 9.1 ms | 0 |
+| 3x | 2 | 69.4 | 44.5 | 40.6 | 25.6 ms | 178 |
+| 3x | 4 | 102.3 | 70.9 | 60.4 | 18.3 ms | 2 |
+| 3x | 8 | 106.4 | 78.7 | 75.4 | 14.1 ms | 0 |
+| 4x | 2 | 56.4 | 39.0 | 35.3 | 31.1 ms | 407 |
+| 4x | 4 | 68.2 | 51.1 | 46.5 | 22.3 ms | 263 |
+| 4x | 8 | 68.8 | 52.5 | 51.4 | 19.6 ms | 259 |
+
+The slowest 5 % and 1 % are rates over those pictures alone. In this scene four slow cores hold full speed up to 3x, two do not even at 1x, and 4x drops below it on any number of cores.
+The card itself works 2.3 ms on a picture at 1x, 3.0 at 2x, 5.2 at 3x and 8.8 at 4x, at 2.2 GHz (1.6 GHz at 1x). At 4x with a full 1920x1080 window
+it takes 11.9 ms at 1.6 GHz. All three field patches together cost at most 0.3 ms of that. Other scenes were not measured.
+
 CPU time per frame at 1x without the 14 patches: emulation thread 10.8 ms, second vector unit 8.7 ms, graphics 5.3 ms (8.4 ms at 2x). Eight
 slow cores are enough. On two, the average is above 60, but long frames remain.
 The figure of 35 includes SDL drawing the picture on the processor, which a player's window does not do;
@@ -185,8 +207,9 @@ the unpacked package and my disc:
   ghost. 98 of 105 pictures of that run differ from an older one in at most 200 of 229,376 pixels, the others in at most 368, at the edges of the course map.
 - All this ran without a visible window and with the software renderer. The `.tar.gz` holds the same files and starts; no setup was done with it.
 
-**Version 0.1.1**, checked on 25 December 2026 with an AppImage built from its sources, before the release files were made:
+**Version 0.1.1**, checked on 25 December 2026 with the published AppImage, before it was published:
 
+- The checksums match. Version, profile, icon, tools and runtime sources are those of commit 3ef1f09. The Windows program, the macOS ZIP and the tarball hold the same sources.
 - In an empty home folder it refused a wrong file, set the game up from the disc and started ten times: with the defaults, with each of the seven launcher choices,
   with its default data folder, and without a sound driver. The runner it built replays the way from power-on into the race: 110 pictures equal the reference.
 - Over a home folder that the published 0.1.0 had set up, it ran the setup once more and removed the old compiled game. The memory card and a changed `keys.ini`
@@ -210,7 +233,8 @@ first vector unit also matched the interpreter. Nobody has set the game up from 
 
 A manual start of the workflow with a version builds the files without "-dev", collects them with their checksums, attests
 where they come from and verifies that. It publishes nothing. Version 0.1.0 was built this way from 02e7cfa
-([run 51675759368](https://github.com/PipeKnight/battle-gear-3/actions/runs/51675759368)). The version stands in `tools/package.py` only.
+([run 51675759368](https://github.com/PipeKnight/battle-gear-3/actions/runs/51675759368)), version 0.1.1 from 3ef1f09
+([run 51782175347](https://github.com/PipeKnight/battle-gear-3/actions/runs/51782175347)). The version stands in `tools/package.py` only.
 
 The first package run with the release build (31c4de7) stopped on all three systems: a test started a developer tool that needs numpy, which
 those machines do not have. The tool now asks for numpy only when it runs, and the test leaves out added Python packages.
