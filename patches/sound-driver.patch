@@ -38,11 +38,14 @@ new file mode 100644
 diff --git a/host/window.cpp b/host/window.cpp
 --- a/host/window.cpp
 +++ b/host/window.cpp
-@@ -1,3 +1,4 @@
+@@ -15,6 +15,7 @@
+ #endif
+ #include <SDL.h>
+ #include <SDL_syswm.h>
 +#include "start_sdl.hpp"
- #include "auto_scale.hpp"
- #include "window.hpp"
- #include "big_stack_thread.hpp"
+ #ifdef __APPLE__
+ #include <SDL_metal.h>
+ #include <mach/mach.h>
 @@ -2220,10 +2221,7 @@
      g_beep_on = no_beep.empty() || no_beep == "0";
      g_pad_log = !pad_log.empty() && pad_log != "0";
