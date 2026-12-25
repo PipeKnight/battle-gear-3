@@ -178,6 +178,13 @@ the unpacked package and my disc:
   ghost. 98 of 105 pictures of that run differ from an older one in at most 200 of 229,376 pixels, the others in at most 368, at the edges of the course map.
 - All this ran without a visible window and with the software renderer. The `.tar.gz` holds the same files and starts; no setup was done with it.
 
+**Windows, under Wine only:** on 25 December 2026 the files inside the published 0.1.0 EXE set the game up from the disc on Linux with Wine, with
+the build tools that the EXE would download. The Windows Python and compiler finished the setup in under 12 minutes on four shared cores, with all 22 vector
+programs. The game then opened its window, showed the Taito logo, read the memory card, left it unchanged and ended after 1,500 frames. Started
+directly and without a window, the Windows program replayed the way from power-on up to the race: 88 pictures equal the Linux ones; a time limit ended that
+run at frame 5,280 of 6,600. All with the software renderer. The EXE's own launcher needs .NET, which this Wine does not have: its window, its downloads, the
+graphics card, and a real Windows PC are untested.
+
 RecompLauncher itself has not run the profile, and the score on its card is unknown. The profile claims five of its six
 features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
 
@@ -228,7 +235,17 @@ in the texture and 8 on the screen, so one field holds the even lines and the ne
 mixed both at the same height, which made 3, 8 and 0 look alike. [field-lines.patch](../patches/field-lines.patch) (`PS2_FIELD_LINES`) now puts the odd
 field half a line lower. Pictures of the window from three saved races and of the course page show complete digits and letters, also at the PS2's
 own resolution, with the software renderer and with the graphics card (1x, 3x and 4x, through WebGPU and SDL). They were judged by eye; there is no
-automatic test. Digits that change with every picture still overlap, and so do the edges of things that move fast. Pictures written with `--frames-dir` hold one field and keep the gaps.
+automatic test. Mixed this way, digits that change with every picture overlapped, and the edges of things that move fast were double.
+[field-motion.patch](../patches/field-motion.patch) (`PS2_FIELD_MOTION`) now mixes the two fields only where the picture stands still. A pixel that
+differs from the field two before is marked, and what lies within four lines of a mark comes from the newest field alone; a mark on the pixel
+itself was not enough, because parts of a running digit keep their colour while the digit changes. The two outermost lines at the top and bottom
+are always mixed, because the game leaves the first line black in every second field. Pictures of the window
+with the software renderer and with the graphics card (1x, 3x and 4x through WebGPU, 3x through SDL, 2x in the night race and at the start gate) show
+the bridge and the signs once, one number in the running digits, an even top line and a complete result screen. While a time is running each
+picture holds one field, so half the lines, of the digits that change: a still picture can show a 6 like an 8, and the total and the lap time
+differently. The game's own pictures are like that. Letters close to something that moves come from one field as well and look a little
+jagged. At 4x on the graphics card of the test computer the setting takes 0.4 ms more for each picture. The rule has a test of its own (`ps2fieldmotiontest`), which the
+package check runs; the pictures were judged by eye. How it looks in motion on a screen, nobody has seen yet. Pictures written with `--frames-dir` hold one field and keep the gaps.
 
 **Night and rain:** the course page names time and weather. In Quick Race the mountain course is driven at 2:00 at night, the other five
 by day; one is cloudy and none has rain, in either direction. The other modes have not been looked at for this.
