@@ -243,8 +243,19 @@ are always mixed, because the game leaves the first line black in every second f
 with the software renderer and with the graphics card (1x, 3x and 4x through WebGPU, 3x through SDL, 2x in the night race and at the start gate) show
 the bridge and the signs once, one number in the running digits, an even top line and a complete result screen. While a time is running each
 picture holds one field, so half the lines, of the digits that change: a still picture can show a 6 like an 8, and the total and the lap time
-differently. The game's own pictures are like that. Letters close to something that moves come from one field as well and look a little
-jagged. At 4x on the graphics card of the test computer the setting takes 0.4 ms more for each picture. The rule has a test of its own (`ps2fieldmotiontest`), which the
+differently. The game's own pictures are like that.
+
+**Letters beside something that moves** then came from one field as well and looked jagged. [field-motion-text.patch](../patches/field-motion-text.patch)
+from Wangan Midnight counts for how long each pixel has stood still; after 22 fields of its kind, three quarters of a second, it is mixed whatever moves around it.
+In that patch it is enough that one of the two kinds of field has stood still. Here that brought two numbers back into the middle running digit: the time
+goes through the same few digits again and again, so a part of one can stand still in one kind of field. [field-motion-both.patch](../patches/field-motion-both.patch)
+(`PS2_FIELD_MOTION=2`) asks for both kinds. Counted over 150 pictures at the bridge and 140 at night, with the software renderer: fixed lettering beside
+moving things is complete in 99.8 and 97.9 percent of its pixels, against 64 and 84 without the two patches, and no pixel that changes at that moment is mixed.
+Edges of letters that lie in one kind of field only stay uncompleted, so a few jagged spots remain. Window pictures from the graphics card agree: the
+bridge at 1x and 4x through WebGPU and at 3x through SDL, at 3x with every seventh picture left out, the start gate and the night race at 2x, and the result screen.
+
+At 4x on the graphics card of the test computer the first patch takes 0.4 ms more for each picture; the time of the other two was not measured reliably.
+The rule has a test of its own (`ps2fieldmotiontest`), which the
 package check runs; the pictures were judged by eye. How it looks in motion on a screen, nobody has seen yet. Pictures written with `--frames-dir` hold one field and keep the gaps.
 
 **Night and rain:** the course page names time and weather. In Quick Race the mountain course is driven at 2:00 at night, the other five

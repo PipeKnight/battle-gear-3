@@ -83,6 +83,7 @@ saves private (`local/`).
 - The switch that skips drawing ([test-skip-draw.patch](patches/test-skip-draw.patch)) comes
   from the Racing Battle project.
 - The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project.
+- The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

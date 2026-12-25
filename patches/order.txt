@@ -103,6 +103,8 @@ upstream-vu-divide-flags.patch
 upstream-vif-lost-stream.patch
 field-lines.patch
 field-motion.patch
+field-motion-text.patch
+field-motion-both.patch
 host-uploads.patch
 test-driver.patch
 test-skip-draw.patch

@@ -2,7 +2,7 @@ This version is in development. These notes grow with it.
 
 ### Changes since 0.1.0
 
-- Things that move fast no longer show double, and running digits no longer overlap with the number before.
+- Things that move fast no longer show double, and running digits no longer overlap with the number before. Lettering in front of a moving picture stays complete.
 
 ### Known limits
 
