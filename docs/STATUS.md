@@ -185,6 +185,14 @@ the unpacked package and my disc:
   ghost. 98 of 105 pictures of that run differ from an older one in at most 200 of 229,376 pixels, the others in at most 368, at the edges of the course map.
 - All this ran without a visible window and with the software renderer. The `.tar.gz` holds the same files and starts; no setup was done with it.
 
+**Version 0.1.1**, checked on 25 December 2026 with an AppImage built from its sources, before the release files were made:
+
+- In an empty home folder it refused a wrong file, set the game up from the disc and started ten times: with the defaults, with each of the seven launcher choices,
+  with its default data folder, and without a sound driver. The runner it built replays the way from power-on into the race: 110 pictures equal the reference.
+- Over a home folder that the published 0.1.0 had set up, it ran the setup once more and removed the old compiled game. The memory card and a changed `keys.ini`
+  stayed byte for byte the same. The game loads the ghost from that card, and a state saved by 0.1.0 goes on.
+- Again without a visible window and with the software renderer.
+
 **Windows, under Wine only:** on 25 December 2026 the files inside the published 0.1.0 EXE set the game up from the disc on Linux with Wine, with
 the build tools that the EXE would download. The Windows Python and compiler finished the setup in under 12 minutes on four shared cores, with all 22 vector
 programs. The game then opened its window, showed the Taito logo, read the memory card, left it unchanged and ended after 1,500 frames. Started
