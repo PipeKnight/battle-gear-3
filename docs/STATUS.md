@@ -146,7 +146,10 @@ limit, drawn straight to a window of 64x48. 60 pictures a second are full speed;
 | 4x | 4 | 68.2 | 51.1 | 46.5 | 22.3 ms | 263 |
 | 4x | 8 | 68.8 | 52.5 | 51.4 | 19.6 ms | 259 |
 
-The slowest 5 % and 1 % are rates over those pictures alone. In this scene four slow cores hold full speed up to 3x, two do not even at 1x, and 4x drops below it on any number of cores.
+The slowest 5 % and 1 % are rates over those pictures alone. In this scene four slow cores stay above full speed up to 3x, and 4x drops below it on any number of cores.
+On two cores the slow pictures at 1x are not harder ones: each picture needs 23 to 25 ms of processor time on two, four and eight cores alike, and without the limit the
+threads take the two cores in turns, so that the work of neighbouring pictures bunches up. At the game's own speed there is room for that: in version 0.1.0 at 1x, without a window, every one
+of 1,134 pictures came 16.7 to 16.9 ms after the one before. Two cores at the game's own speed have not been measured with 0.1.1 or above 1x.
 The card itself works 2.3 ms on a picture at 1x, 3.0 at 2x, 5.2 at 3x and 8.8 at 4x, at 2.2 GHz (1.6 GHz at 1x). At 4x with a full 1920x1080 window
 it takes 11.9 ms at 1.6 GHz. All three field patches together cost at most 0.3 ms of that. Other scenes were not measured.
 
@@ -352,6 +355,6 @@ behind). On two, 958 and 985 of 1,134 were a step behind, by up to 161 ms, partl
 
 ## Next step
 
-1. Remove the long frames on two cores.
+1. Measure two cores at the game's own speed, in a window and above 1x.
 2. Decide what the 38 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.
