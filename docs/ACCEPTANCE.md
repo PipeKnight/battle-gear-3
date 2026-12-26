@@ -10,5 +10,5 @@ The current version is 0.1.3. Nothing here is accepted yet. [STATUS.md](STATUS.m
 | Rendering | HUD, mirrors, shadows, night and rain courses match a reference at 1×; then 2×. |
 | Movies and sound | Movies, music, engine and speech play in sync without underruns, measured on an idle machine. |
 | Controls | Classic pad, partial and full pedal pressure through the guest pad protocol, wheel and pedals. |
-| Packages | Windows x64, Linux x64 and macOS arm64 from one commit; setup from a disc on each system; a game started by hand from the package. |
+| Packages | Windows x64, Linux x64 and macOS arm64 from one commit; setup from a disc on each system; a game started by hand from the package. Windows: one player reports that 0.1.3 works ([issue 1](https://github.com/PipeKnight/battle-gear-3/issues/1)); macOS: no report yet. |
 | RecompLauncher | The launcher runs the profile, and the published card shows at least 5 of 6 features. |

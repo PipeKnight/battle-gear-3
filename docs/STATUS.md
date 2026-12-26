@@ -251,13 +251,17 @@ the build tools that the EXE would download. The Windows Python and compiler fin
 programs. The game then opened its window, showed the Taito logo, read the memory card, left it unchanged and ended after 1,500 frames. Started
 directly and without a window, the Windows program replayed the way from power-on up to the race: 88 pictures equal the Linux ones; a time limit ended that
 run at frame 5,280 of 6,600. All with the software renderer. The EXE's own launcher needs .NET, which this Wine does not have: its window, its downloads, the
-graphics card, and a real Windows PC are untested.
+graphics card, and a real Windows PC were not tested here.
 
 **Windows refused the right disc up to 0.1.2** ([issue 1](https://github.com/PipeKnight/battle-gear-3/issues/1)): the EXE looked for the game's serial only in the first 1,024 sectors of the image.
 On this disc the file with it, `SYSTEM.CNF`, lies at sector 524,735, behind two large files, so every right copy got "This is another disc". The check inside the setup was not affected, nor were
 Linux and macOS, and the test under Wine did not use the EXE's own code. For 0.1.3 the EXE reads the disc's directory, as in the [WRC 3](https://github.com/PipeKnight/wrc-3) project. Checked on Windows 11
 with the old and the new code, compiled as the package does it: an image with the three sectors that the check reads, at their real places, was refused before and is accepted now. The package build on Windows
-repeats this with made-up discs. Both checks now say what they found: serial, version and, for a changed program, its size and the start of its SHA-256. A setup with a disc on a real Windows PC is still untested.
+repeats this with made-up discs. Both checks now say what they found: serial, version and, for a changed program, its size and the start of its SHA-256.
+
+On 26 December 2026 the player who had reported the refusal wrote in the issue, after the release of 0.1.3, that the game is "working perfectly now". The report does not name the system, but only the Windows
+EXE had this fault, so this is the first sign that the disc check, the setup and the game work on a real Windows PC. The player did not say which graphics card was used or which parts of the game were played.
+No such setup was watched or measured by the project itself.
 
 RecompLauncher itself has not run the profile, and the score on its card is unknown. The profile claims five of its six
 features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
@@ -265,7 +269,7 @@ features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
 The [workflow](../.github/workflows/packages.yml) built all three packages from commit 43242a2
 ([run 51640766452](https://github.com/PipeKnight/battle-gear-3/actions/runs/51640766452)). On Windows, Linux and macOS the runtime from the
 unpacked package was compiled and run with a made-up program. On Linux and macOS the compiled programs of the
-first vector unit also matched the interpreter. Nobody has set the game up from a disc on Windows or macOS.
+first vector unit also matched the interpreter. The project itself has not set the game up from a disc on Windows or macOS; for Windows see the player's report above.
 
 A manual start of the workflow with a version builds the files without "-dev", collects them with their checksums, attests
 where they come from and verifies that. It publishes nothing. Version 0.1.0 was built this way from 02e7cfa

@@ -7,4 +7,4 @@ This version is in development. These notes grow with it.
 
 ### Known limits
 
-- Those of [version 0.1.3](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.3).
+- Those of [version 0.1.3](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.3). Since then one player has reported that 0.1.3 works after the corrected disc check of the Windows version.
