@@ -4,7 +4,7 @@ An independent port of *Battle Gear 3* (バトルギア3, Taito, 2003) for PlayS
 computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65434`, version 1.02, only.
 The game's menus are mostly in Japanese; Circle confirms.
 
-**The current version is [0.1.1](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.1) of 25 December 2026.** On Linux a test program has driven a
+**The current version is [0.1.2](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.2) of 26 December 2026.** On Linux a test program has driven a
 beginner race, a downhill time attack whose record survived a restart, a Quick Race downhill and one Main Race against a rival.
 Nobody has played it by hand. On Windows and macOS only a test without the game has run. See [status](docs/STATUS.md) for what has been
 observed and [open checks](docs/ACCEPTANCE.md) for what is missing.
@@ -14,7 +14,7 @@ printed in the game's manual.
 
 ## Download
 
-The files are on the page of [version 0.1.1](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.1); all versions are on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
+The files are on the page of [version 0.1.2](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.2); all versions are on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
 
 | System | File | Needed first |
 | --- | --- | --- |
