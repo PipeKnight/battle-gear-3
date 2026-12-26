@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an isolated Python d
 import backend
 from build import EXE, ROOT
 import disc as discs
+import together
 
 TITLE = "Battle Gear 3"
 DATA = "BATTLE_GEAR_3_DATA"
@@ -109,9 +110,8 @@ def warm(slot, command, compiler):
         with tempfile.TemporaryDirectory(dir=slot) as temp:
             log = slot / f"warm-{name}.log"
             with log.open("wb") as stream:
-                subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                                "--rtc", CLOCK, "--frames", str(frames), *presses], env=env, stdout=stream, stderr=subprocess.STDOUT, check=True,
-                               timeout=3600)
+                together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
+                              "--rtc", CLOCK, "--frames", str(frames), *presses], env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=3600)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
         if missed or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
@@ -134,8 +134,8 @@ def warm_card(slot, command, compiler, api="auto"):
     log = slot / "warm-card.log"
     try:
         with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
-            subprocess.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
-                            "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=180)
+            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
+                          "--frames", "2"], env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=180)
         ready = " on " in "".join(re.findall(r"^\[gpu\] .*", log.read_text(errors="replace"), re.M))
     except (OSError, subprocess.SubprocessError):
         ready = False
@@ -172,7 +172,7 @@ def setup(args):
     progress(0.01, f"Reading {TITLE} {discs.SERIAL}")
     (slot / "ready.json").unlink(missing_ok=True)
     progress(0.03, "Translating the game")
-    with subprocess.Popen([sys.executable, "-B", ROOT / "tools/build.py", "--disc", image, "--work", slot, "--downloads", base / "downloads",
+    with together.started([sys.executable, "-B", ROOT / "tools/build.py", "--disc", image, "--work", slot, "--downloads", base / "downloads",
                            "--jobs", str(args.jobs), "--simd", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
         shown = 0.0
@@ -183,6 +183,7 @@ def setup(args):
             elif int(step[2]) > 80 and int(step[1]) / int(step[2]) >= shown + 0.01:  # the runner, not the small translator
                 shown = int(step[1]) / int(step[2])
                 progress(0.05 + 0.68 * shown, f"Compiling the game, {step[1]} of {step[2]}")
+        build.wait()  # its output ends a moment before it does; leaving the block then would end it by force
     if build.returncode:
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():

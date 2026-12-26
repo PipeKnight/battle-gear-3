@@ -27,7 +27,7 @@ APP_ID = "io.github.PipeKnight.BattleGear3"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/translate.py", "tools/vu0.py")
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/together.py", "tools/translate.py", "tools/vu0.py")
 
 
 def run(*command):

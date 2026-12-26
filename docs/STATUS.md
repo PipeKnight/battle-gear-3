@@ -377,6 +377,11 @@ on a very busy server (load 71 to 79 on eight slow cores for this game), each ru
 Without a usable graphics card the setup says so and still finishes: checked with a package and a full setup from the disc. With `--api software` the step is left out. Other cards, Windows and
 macOS were not tried. After an update of the driver the wait can come back once.
 
+**Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
+`tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
+a small watcher on Linux and macOS, a job object on Windows. A test in `tests/test_desktop.py` kills a made-up setup and waits until everything it started has ended; it was run on Linux only.
+No full setup of this game has run with the change yet. A launcher that ends only the Windows EXE still leaves the setup below it running.
+
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
 and the game itself ran its first 900 frames that way. A driver without a device already worked: the game then runs by the clock alone.
