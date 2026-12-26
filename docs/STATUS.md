@@ -405,7 +405,9 @@ Tried with this game on 26 December 2026, with every way to the internet closed 
 of the test computer; with the build it is 1.7 GB. The game then ran 2,100 frames in a window on the NVIDIA card and showed its logos, notices, title and opening movie. The same package on a system with its own tools fetched nothing.
 From power-on into the race both builds, the one made with the fetched tools and the one made with the system's own, gave the same 110 pictures as the reference.
 Known fault in 0.1.3: if the path of the data folder has square brackets, a comma or a colon followed by a blank in it, the build tools cannot be installed. This was found in Initial D and not tried here; it concerns only systems without
-build tools of their own. Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
+build tools of their own. For 0.1.4 the corrected file (c631619) puts the tools into `~/.local/share/game-build-tools` in such a case. On 26 December 2026 it installed the real
+tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's programs in reach and no internet, and compiled the runtime's translator there. No full setup of this game has run in such a folder yet.
+Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
 
 **Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
 `tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
