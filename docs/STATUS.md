@@ -415,7 +415,10 @@ of the test computer; with the build it is 1.7 GB. The game then ran 2,100 frame
 From power-on into the race both builds, the one made with the fetched tools and the one made with the system's own, gave the same 110 pictures as the reference.
 Known fault in 0.1.3: if the path of the data folder has square brackets, a comma or a colon followed by a blank in it, the build tools cannot be installed. This was found in Initial D and not tried here; it concerns only systems without
 build tools of their own. For 0.1.4 the corrected file (c631619) puts the tools into `~/.local/share/game-build-tools` in such a case. On 26 December 2026 it installed the real
-tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's programs in reach and no internet, and compiled the runtime's translator there. No full setup of this game has run in such a folder yet.
+tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's programs in reach and no internet, and compiled the runtime's translator there. The same evening the whole setup of this game
+ran in such a folder in 497 seconds, again with only SteamOS's programs in reach and every way to the internet closed: it fetched the tools from a copy, prepared 22 vector programs, and the direct start
+ran its 300 frames. The first 30 pictures of the way from power-on equal the reference, and the controller test, built there with the same tools, passes in every layout. That build also held the card and
+controller changes then in preparation for 0.1.4. No graphics card was in reach, so the step that prepares it was skipped.
 Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
 
 **Folders with brackets, an apostrophe or an ampersand:** up to 0.1.3 the runtime's own small build steps passed such paths to the shell unprotected, and the build stopped.
@@ -425,7 +428,7 @@ all 26 files that these steps make were built with the patch; without it the sam
 **Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
 `tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
 a small watcher on Linux and macOS, a job object on Windows. A test in `tests/test_desktop.py` kills a made-up setup and waits until everything it started has ended; it was run on Linux only.
-No full setup of this game has run with the change yet. A launcher that ends only the Windows EXE still leaves the setup below it running.
+On Linux a full setup of this game has run to its end with the change. A launcher that ends only the Windows EXE still leaves the setup below it running.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
