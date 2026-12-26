@@ -1,4 +1,5 @@
 """The player's options and the package versions. No game data."""
+import contextlib
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import desktop
 import disc
 
 
@@ -36,6 +38,13 @@ class Player(unittest.TestCase):
                 packaged = [name for name in packaged if name != path.stem]
                 subprocess.run([sys.executable, "-I", "-S", "-B", path, "--help"], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, PATH=""))
         self.assertEqual(packaged, [], "packaged tools that do not exist")
+
+    def test_a_card_that_cannot_be_prepared_does_not_stop_the_setup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for command in ([str(Path(temp) / "missing")], [sys.executable, "-c", "raise SystemExit(3)"], [sys.executable, "-c", "print('no card')"]):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    desktop.warm_card(Path(temp), command, "clang++")
+                self.assertIn("was not prepared", out.getvalue())
 
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)

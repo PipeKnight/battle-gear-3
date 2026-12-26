@@ -176,6 +176,8 @@ start still match the interpreter.
 
 ## Shared patches left out
 
+- `vu-program-order.patch` (WRC: Rally Evolved) sorts the folder from which `vurecomp` reads vector programs. This setup gives it no folder, only the program block of the
+  first vector unit with eleven fixed start addresses (`tools/vu0.py`), so the order of files cannot change the result.
 - `focus-input`: `riding-input` already contains the same changes.
 - `gs-native32`: does not fit this patch stack. `z-parallel-draw` needs it and only helps Windows with
   Intel graphics.
@@ -350,6 +352,18 @@ Two starts that had the fault by themselves changed over in the menus and were f
 | now | 70.3 and 59.8 pictures a second | 37 and 36 ms |
 
 The healthy race starts above reached 70 to 74, at another time; the computer was busier during the start with 59.8. The fault itself is rare and depends on what else the computer does: 320 starts in a quieter hour did not show it once.
+
+**The first start:** the graphics driver compiles the game's shaders when they are first used, for each of the four resolutions, and the window stays black meanwhile. From 0.1.2 the setup
+does this at its end: it draws two pictures without a window, and the driver keeps the shaders. The step comes from Kaido Battle 2. Measured on 26 December 2026 with an NVIDIA RTX 4000 SFF Ada
+on a very busy server (load 71 to 79 on eight slow cores for this game), each run with an empty shader cache:
+
+| First start | Second picture done after | Step in the setup |
+|---|---|---|
+| without the step | 35.3 and 49.5 s | - |
+| after the step | 7.5 and 3.7 s | 43.7 and 42.9 s |
+
+Without a usable graphics card the setup says so and still finishes: checked with a package and a full setup from the disc. With `--api software` the step is left out. Other cards, Windows and
+macOS were not tried. After an update of the driver the wait can come back once.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
