@@ -3,6 +3,7 @@ This version is in development. These notes grow with it.
 ### Changes since 0.1.3
 
 - **Linux systems without build tools:** the setup now also works if the path of the data folder has square brackets, a comma or a colon in it. The tools then go to `~/.local/share/game-build-tools`.
+- **Folder names:** the setup no longer stops in folders with round brackets, an apostrophe or `&` in their name, such as "Games (SD card)".
 
 ### Known limits
 

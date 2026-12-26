@@ -409,6 +409,10 @@ build tools of their own. For 0.1.4 the corrected file (c631619) puts the tools 
 tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's programs in reach and no internet, and compiled the runtime's translator there. No full setup of this game has run in such a folder yet.
 Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
 
+**Folders with brackets, an apostrophe or an ampersand:** up to 0.1.3 the runtime's own small build steps passed such paths to the shell unprotected, and the build stopped.
+[any-folder.patch](../patches/any-folder.patch) from the Initial D: Special Stage project (09b598f) protects all eight of them. In "Games (SD card) & [2]"
+all 26 files that these steps make were built with the patch; without it the same build stopped with `Syntax error: "(" unexpected`. The patch changes nothing in the compiled program.
+
 **Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
 `tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
 a small watcher on Linux and macOS, a job object on Windows. A test in `tests/test_desktop.py` kills a made-up setup and waits until everything it started has ended; it was run on Linux only.
