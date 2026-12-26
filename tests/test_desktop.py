@@ -84,6 +84,10 @@ class Player(unittest.TestCase):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
         windows = (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8")
         profile = json.loads((ROOT / "recomplauncher.json").read_text(encoding="utf-8"))
+        # "game" is true only while a start with these arguments shows no window of our own first, nor a console on Windows
+        self.assertEqual(profile["start"]["opens"], "game")
+        self.assertIn("--direct", profile["start"]["args"])
+        self.assertIn('bool quiet = args.Contains("--direct") &&', (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8"))
         lists = [profile["prepare"]["args"], profile["start"]["args"], *(c["args"] for s in profile["settings"] for c in s["choices"])]
         for flag in {a for args in lists for a in args if a.startswith("--")}:
             self.assertIn(flag, options)

@@ -16,7 +16,8 @@
   },
   "start": {
     "program": ["BattleGear3-Windows-x64.exe", "BattleGear3-Linux-x64.AppImage", "AppRun", "BattleGear3.app"],
-    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"]
+    "args": ["--direct", "--disc", "{input:game}", "--data-dir", "{data}", "--setup-dir", "{data}/cache/setup"],
+    "opens": "game"
   },
   "settings": [
     {

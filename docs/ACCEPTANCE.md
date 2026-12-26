@@ -11,4 +11,4 @@ The current version is 0.1.3. Nothing here is accepted yet. [STATUS.md](STATUS.m
 | Movies and sound | Movies, music, engine and speech play in sync without underruns, measured on an idle machine. |
 | Controls | Classic pad, partial and full pedal pressure through the guest pad protocol, wheel and pedals. |
 | Packages | Windows x64, Linux x64 and macOS arm64 from one commit; setup from a disc on each system; a game started by hand from the package. Windows: one player reports that 0.1.3 works ([issue 1](https://github.com/PipeKnight/battle-gear-3/issues/1)); macOS: no report yet. |
-| RecompLauncher | The launcher runs the profile, and the published card shows at least 5 of 6 features. |
+| RecompLauncher | The launcher runs the profile, and the published card shows every feature that applies. On 26 December 2026 it showed 3 of 4; the fourth, Straight to Game, is claimed from 0.1.4. |

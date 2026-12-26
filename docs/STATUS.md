@@ -263,8 +263,13 @@ On 26 December 2026 the player who had reported the refusal wrote in the issue, 
 EXE had this fault, so this is the first sign that the disc check, the setup and the game work on a real Windows PC. The player did not say which graphics card was used or which parts of the game were played.
 No such setup was watched or measured by the project itself.
 
-RecompLauncher itself has not run the profile, and the score on its card is unknown. The profile claims five of its six
-features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
+**Started by RecompLauncher on Windows** (for 0.1.4): RecompLauncher does not hide the console of a game that it starts, and the EXE is a console program, so an empty console window stood beside the game for as long as it
+ran. With `--direct` and a console that nobody else uses, the EXE now lets go of it and passes messages and exit code on. The change comes from the [Wangan Midnight](https://github.com/PipeKnight/wangan-midnight) project
+(ea6e309). Checked on Windows 11 with made-up programs in place of the launcher, Python and the game: with the old EXE the window stood there in 176 of 199 looks, with the new one only for the first 0.3 seconds or so. A start
+from a terminal keeps it. On Linux the start command of the profile showed no window but the game's.
+
+RecompLauncher itself has not run the profile. On 26 December 2026 its card showed 3 of 4 features. The profile claims every feature
+that applies; [LAUNCHER.md](LAUNCHER.md) lists the evidence.
 
 The [workflow](../.github/workflows/packages.yml) built all three packages from commit 43242a2
 ([run 51640766452](https://github.com/PipeKnight/battle-gear-3/actions/runs/51640766452)). On Windows, Linux and macOS the runtime from the
