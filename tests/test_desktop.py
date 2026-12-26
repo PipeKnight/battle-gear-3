@@ -22,8 +22,8 @@ import disc
 
 class Program(unittest.TestCase):
     def test_only_the_known_program_is_accepted(self):
-        with self.assertRaisesRegex(ValueError, "another version"):
-            disc.known(b"\x7fELF" + bytes(100))
+        with self.assertRaisesRegex(ValueError, "another version.*found SLPM-65434, version 9.99, program [0-9a-f]{12}, 104 bytes"):
+            disc.known(b"\x7fELF" + bytes(100), "9.99")
 
 
 class Player(unittest.TestCase):

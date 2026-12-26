@@ -8,6 +8,7 @@ import struct
 
 PROGRAM, SERIAL = "SLPM_654.34", "SLPM-65434"
 SHA256 = "55b049ae6f049b6ed8a2892c57307f8700818f3e0763bad3ea19fbdb2e9358c6"  # of its boot program, version 1.02
+SIZE = 3500508
 SECTOR = 2048
 
 
@@ -100,10 +101,12 @@ def recognize(disc):
     return elf, version, mode
 
 
-def known(elf):
+def known(elf, version):
     """The list of code addresses and the vector programs belong to one version of the program."""
-    if hashlib.sha256(elf).hexdigest() != SHA256:
-        raise ValueError("This is another version of the game, or its program was changed. Only the original version 1.02 is supported")
+    found = hashlib.sha256(elf).hexdigest()
+    if found != SHA256:
+        raise ValueError(f"This is another version of the game, or its program was changed: found {SERIAL}, version {version}, program {found[:12]}, "
+                         f"{len(elf)} bytes. Only the original version 1.02, program {SHA256[:12]}, {SIZE} bytes, is supported")
 
 
 def inventory(disc):

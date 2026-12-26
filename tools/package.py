@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the portable Python 
 import backend
 from build import ROOT
 from desktop import ROUTES, TITLE, digest
+from disc import SERIAL
 
 NEXT = "0.1.3"  # the only place that names the version
 # A release build asks for this version by name (RELEASE_VERSION, set by a manual start of the workflow). Every other build says -dev.
@@ -135,6 +136,18 @@ def windows(stage, app, output):
     if digest(stage / "extracted" / program.name) != digest(program):
         raise RuntimeError("The ZIP holds a different program")
     smoke(stage / "extracted" / program.name, stage)
+    sys.path.insert(0, str(ROOT / "tests"))
+    from test_disc import image
+    for gap in (0, 3000):  # on the real disc SYSTEM.CNF lies behind two large files
+        disc = stage / f"made up {gap}.iso"
+        disc.write_bytes(image(gap=gap))
+        if subprocess.check_output([program, "--inspect-disc", "--disc", disc], text=True).strip() != SERIAL:
+            raise RuntimeError("The Windows program did not recognise a made-up disc")
+    disc.write_bytes(image("SLUS_207.21", gap=3000))
+    check = subprocess.run([program, "--inspect-disc", "--disc", disc], capture_output=True, text=True)
+    if not check.returncode or "SLUS_207.21;1, version 1.00. Expected" not in check.stderr:
+        raise RuntimeError(f"The Windows program did not say which disc it found: {check}")
+    print(f"{program.name}: recognises the game wherever SYSTEM.CNF lies, and names another disc", flush=True)
     return [program, bundle]
 
 

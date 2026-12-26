@@ -14,6 +14,10 @@ driven runs below use compiled vector programs.
 | Second program | `NET/NET.ELF` (network setup), SHA-256 starts `02211bb53fa6`. **Not translated.** |
 | IOP | `DNAS271.IMG` and 24 modules in `IRX/`, including `LGDEV.IRX` 1.08 (Logitech wheel driver), `USBD.IRX` and the network stack |
 
+This image has the size that redump.org lists for the disc, but not its checksums (CRC-32 `5766a2ce` here, `4a5de185` there), so some of its data differs
+from a verified copy; where is not known. The boot program has the checksum under which PCSX2 lists the game's patches (`AC9F1FC0`), so it should be the usual one.
+Redump lists one version of the disc only, sold as SLPM-65434 and SCAJ-20055.
+
 The serial matches the plan. Whether this image equals a known good dump of
 version 1.02 has not been checked. The game looks for `BGM\R8.ADS`, which is
 missing from this image; it is unknown whether the original disc has it.
@@ -238,6 +242,12 @@ programs. The game then opened its window, showed the Taito logo, read the memor
 directly and without a window, the Windows program replayed the way from power-on up to the race: 88 pictures equal the Linux ones; a time limit ended that
 run at frame 5,280 of 6,600. All with the software renderer. The EXE's own launcher needs .NET, which this Wine does not have: its window, its downloads, the
 graphics card, and a real Windows PC are untested.
+
+**Windows refused the right disc up to 0.1.2** ([issue 1](https://github.com/PipeKnight/battle-gear-3/issues/1)): the EXE looked for the game's serial only in the first 1,024 sectors of the image.
+On this disc the file with it, `SYSTEM.CNF`, lies at sector 524,735, behind two large files, so every right copy got "This is another disc". The check inside the setup was not affected, nor were
+Linux and macOS, and the test under Wine did not use the EXE's own code. For 0.1.3 the EXE reads the disc's directory, as in the [WRC 3](https://github.com/PipeKnight/wrc-3) project. Checked on Windows 11
+with the old and the new code, compiled as the package does it: an image with the three sectors that the check reads, at their real places, was refused before and is accepted now. The package build on Windows
+repeats this with made-up discs. Both checks now say what they found: serial, version and, for a changed program, its size and the start of its SHA-256. A setup with a disc on a real Windows PC is still untested.
 
 RecompLauncher itself has not run the profile, and the score on its card is unknown. The profile claims five of its six
 features; [LAUNCHER.md](LAUNCHER.md) lists the evidence.

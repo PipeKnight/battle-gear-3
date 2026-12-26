@@ -17,17 +17,18 @@ def record(name, lba, size):
     return bytes([len(data)]) + data[1:]
 
 
-def image(program=PROGRAM, mode="NTSC", elf=None):
+def image(program=PROGRAM, mode="NTSC", elf=None, gap=0):
+    """gap: sectors in front of SYSTEM.CNF; on the real disc two large files lie there. Its directory gives its size in bytes, not in whole sectors."""
     elf = elf or b"\x7fELF" + bytes(14) + struct.pack("<H", 8) + bytes(32)
     cnf = f"BOOT2 = cdrom0:\\{program};1\r\nVER = 1.00\r\nVMODE = {mode}\r\n".encode()
-    data = bytearray(24 * SECTOR)
+    data = bytearray((24 + gap) * SECTOR)
     data[16 * SECTOR:16 * SECTOR + 6] = b"\x01CD001"
-    struct.pack_into("<I", data, 16 * SECTOR + 80, 24)
-    struct.pack_into("<I4xI", data, 16 * SECTOR + 158, 20, SECTOR)
-    listing = record("SYSTEM.CNF;1", 21, len(cnf)) + record(program + ";1", 22, len(elf))
+    struct.pack_into("<I", data, 16 * SECTOR + 80, 24 + gap)
+    listing = record("SYSTEM.CNF;1", 21 + gap, len(cnf)) + record(program + ";1", 22 + gap, len(elf))
     data[20 * SECTOR:20 * SECTOR + len(listing)] = listing
-    data[21 * SECTOR:21 * SECTOR + len(cnf)] = cnf
-    data[22 * SECTOR:22 * SECTOR + len(elf)] = elf
+    struct.pack_into("<I4xI", data, 16 * SECTOR + 158, 20, len(listing) if gap else SECTOR)
+    data[(21 + gap) * SECTOR:(21 + gap) * SECTOR + len(cnf)] = cnf
+    data[(22 + gap) * SECTOR:(22 + gap) * SECTOR + len(elf)] = elf
     return bytes(data)
 
 
@@ -51,6 +52,7 @@ class DiscTest(unittest.TestCase):
 
     def test_accepts_japanese_disc(self):
         self.check(image())
+        self.check(image(gap=3000))
 
     def test_rejects_other_discs(self):
         self.check(image("SLUS_207.21"), "found SLUS_207.21")

@@ -42,9 +42,22 @@ class Launcher {
                 };
                 string volume = read(16);
                 if (volume.Length < 6 || volume.Substring(1, 5) != "CD001") continue;
-                for (int lba = 17; lba < 1024; ++lba)
-                    if (Regex.IsMatch(read(lba), @"BOOT2\s*=\s*cdrom0:\\?SLPM_654\.34", RegexOptions.IgnoreCase)) return null;
-                return "This is another disc. Expected Battle Gear 3, Japan, SLPM-65434.";
+                // The root directory says where SYSTEM.CNF is; on this disc it lies behind two big data files. The size need not be whole sectors.
+                read(16);
+                int root = BitConverter.ToInt32(sector, 158), size = BitConverter.ToInt32(sector, 166), config = -1;
+                for (int part = 0; part < Math.Min((size + 2047) / 2048, 64) && config < 0; ++part) {
+                    read(root + part);
+                    for (int at = 0; at + 33 < sector.Length && sector[at] > 33 && at + sector[at] <= sector.Length; at += sector[at])
+                        if (sector[at + 32] >= 10 && at + 43 <= sector.Length &&
+                            Encoding.ASCII.GetString(sector, at + 33, 10).ToUpperInvariant() == "SYSTEM.CNF") config = BitConverter.ToInt32(sector, at + 2);
+                }
+                if (config <= 0) return "This image has no SYSTEM.CNF, so it is not a complete PlayStation 2 game disc.";
+                string start = read(config);
+                if (Regex.IsMatch(start, @"BOOT2\s*=\s*cdrom0:\\?SLPM_654\.34", RegexOptions.IgnoreCase)) return null;
+                // Name what is there: a report with this line tells which disc it was.
+                Match boot = Regex.Match(start, @"BOOT2\s*=\s*([\x21-\x7e]{1,60})"), version = Regex.Match(start, @"VER\s*=\s*([\x21-\x7e]{1,20})");
+                return "This disc starts " + (boot.Success ? boot.Groups[1].Value : "no PlayStation 2 program") + ", version " +
+                    (version.Success ? version.Groups[1].Value : "not named") + ". Expected Battle Gear 3, Japan, SLPM-65434: cdrom0:\\SLPM_654.34;1, version 1.02.";
             }
         }
         return "This file is not a PlayStation 2 disc image (.iso).";

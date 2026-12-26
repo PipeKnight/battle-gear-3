@@ -222,8 +222,8 @@ def setup(args):
     base = args.setup_dir
     try:
         source = discs.Disc(args.disc)
-        elf, _, _ = discs.recognize(source)
-        discs.known(elf)
+        elf, version_, _ = discs.recognize(source)
+        discs.known(elf, version_)
     except ValueError as error:
         raise WrongDisc(error)
     if sys.platform == "linux":
@@ -329,7 +329,7 @@ def main():
         p.error("--jobs and --frames take positive numbers")
     args.disc = args.disc.resolve(strict=True)
     if args.inspect_disc:
-        discs.known(discs.recognize(discs.Disc(args.disc))[0])
+        discs.known(*discs.recognize(discs.Disc(args.disc))[:2])
         print(discs.SERIAL)
         return
     args.data_dir = args.data_dir.resolve()
