@@ -24,7 +24,7 @@ class Disc:
         self.size = size
         volume = self.read(16 * SECTOR, SECTOR)
         if volume[:6] != b"\x01CD001":
-            raise ValueError("Expected an ISO 9660 image with 2048-byte sectors")
+            raise ValueError("This file is not a plain .iso disc image. Images in other forms, such as .chd, .cso or .bin, have to be converted to .iso first")
         self.volume = volume[40:72].decode("ascii", "replace").strip()
         self.sectors = struct.unpack_from("<I", volume, 80)[0]
         lba, size = struct.unpack_from("<I4xI", volume, 158)

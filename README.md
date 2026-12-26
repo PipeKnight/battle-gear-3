@@ -19,8 +19,8 @@ The files are on the page of [version 0.1.2](https://github.com/PipeKnight/battl
 | System | File | Needed first |
 | --- | --- | --- |
 | Windows x64 | `BattleGear3-Windows-x64.exe`; the Easy Setup ZIP is the same program for RecompLauncher | nothing; the first start downloads the build tools |
-| Linux x64 | `BattleGear3-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+, Clang, CMake, Ninja, curl, SDL2 development files |
-| macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | the same, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
+| Linux x64 | `BattleGear3-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
+| macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, curl, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher.
 `SHA256SUMS` lists the checksums. Where the files come from can be checked with GitHub's tool:
@@ -32,7 +32,9 @@ gh attestation verify BattleGear3-Windows-x64.exe --repo PipeKnight/battle-gear-
 ## Playing
 
 Start it and choose your disc image. The first start builds the game, which takes several minutes and about 210 MB, on
-Windows about 1 GB more for the build tools. Later starts go straight to the game. A new version
+Windows about 1 GB more for the build tools. A Linux system without Clang, CMake, Ninja and the SDL2 development files, such as
+SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 GB there and change nothing in the system.
+Later starts go straight to the game. If something fails, the newest file in the folder `logs` says why. A new version
 builds the game once more; memory card and keys stay. Keep the image where it is. Memory
 card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\BattleGear3Recomp`,
 `~/.local/share/BattleGear3Recomp` or `~/Library/Application Support/BattleGear3Recomp`.
@@ -86,6 +88,10 @@ saves private (`local/`).
 - The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project; the part for textures was added here.
 - The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
 - Ending the parts of the setup together with it ([together.py](tools/together.py)) comes from the [WRC 3](https://github.com/PipeKnight/wrc-3) project.
+- The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
+  [micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
+  package keeps its own licence. The setup for them ([linux_tools.py](tools/linux_tools.py)) comes from the
+  [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) and [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) projects.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

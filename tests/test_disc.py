@@ -56,7 +56,7 @@ class DiscTest(unittest.TestCase):
         self.check(image("SLUS_207.21"), "found SLUS_207.21")
         self.check(image(mode="PAL"), "Custom boot setup")
         self.check(image(elf=b"nope" * 16), "not a MIPS program")
-        self.check(b"\0" * 40 * SECTOR, "ISO 9660")
+        self.check(b"\0" * 40 * SECTOR, "not a plain .iso disc image")
 
     def test_rejects_truncated_image(self):
         self.check(image()[:22 * SECTOR + 8], "truncated")
