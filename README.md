@@ -93,6 +93,8 @@ saves private (`local/`).
   [micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each
   package keeps its own licence. The setup for them ([linux_tools.py](tools/linux_tools.py)) comes from the
   [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) and [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) projects.
+- Preparing the memory card for writing in parts ([ps2-native-recomp-z-card-write.patch](patches/ps2-native-recomp-z-card-write.patch)) comes from the
+  [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

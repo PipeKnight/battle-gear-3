@@ -430,6 +430,11 @@ all 26 files that these steps make were built with the patch; without it the sam
 a small watcher on Linux and macOS, a job object on Windows. A test in `tests/test_desktop.py` kills a made-up setup and waits until everything it started has ended; it was run on Linux only.
 On Linux a full setup of this game has run to its end with the change. A launcher that ends only the Windows EXE still leaves the setup below it running.
 
+**Writing the memory card:** after a save the runtime copies the whole card for the thread that writes the file. Up to 0.1.3 it did so within one picture. For 0.1.4 the copy is made in 32 parts over quiet
+pictures, a change from the WRC: Rally Evolved project (fb5f1d4) in [ps2-native-recomp-z-card-write.patch](../patches/ps2-native-recomp-z-card-write.patch). That project's test for interrupted saves,
+failures, retries and slow disks passes with our sources. In this game a new name and garage saved to an empty card gave the same card as 0.1.3, byte for byte, and the same 50 pictures; 1.25 million bytes
+of the card had changed. A cold start with that card goes straight to the main race's menu, with the car from the garage. Whether a player notices the difference in time was not measured.
+
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
 and the game itself ran its first 900 frames that way. A driver without a device already worked: the game then runs by the clock alone.
