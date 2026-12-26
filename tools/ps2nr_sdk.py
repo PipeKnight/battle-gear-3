@@ -8,8 +8,8 @@ import tempfile
 import zipfile
 
 GAME = "battle-gear-3"
-REV = "6753caa7e348e86d3a47f1337602522bc476d17e"
-SHA256 = "e9bf239d4f2994dae99fa0238faeeec0ec518423d4e735346fe609531898a507"
+REV = "ead305f033643cf9d3239cf90acc2fb676a5052e"
+SHA256 = "8a3ea4e755f5198c79b6cbf62a5bbc4cd74c70bbc7bb7ca0d7458945bd773648"
 ROOT = Path(__file__).resolve().parents[1]
 NAME = f"ps2-native-recomp-{REV}"
 
