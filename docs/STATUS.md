@@ -18,8 +18,7 @@ This image has the size that redump.org lists for the disc, but not its checksum
 from a verified copy; where is not known. The boot program has the checksum under which PCSX2 lists the game's patches (`AC9F1FC0`), so it should be the usual one.
 Redump lists one version of the disc only, sold as SLPM-65434 and SCAJ-20055.
 
-The serial matches the plan. Whether this image equals a known good dump of
-version 1.02 has not been checked. The game looks for `BGM\R8.ADS`, which is
+The game looks for `BGM\R8.ADS`, which is
 missing from this image; it is unknown whether the original disc has it.
 
 ## Translation
@@ -386,6 +385,10 @@ on a very busy server (load 71 to 79 on eight slow cores for this game), each ru
 
 Without a usable graphics card the setup says so and still finishes: checked with a package and a full setup from the disc. With `--api software` the step is left out. Other cards, Windows and
 macOS were not tried. After an update of the driver the wait can come back once.
+
+**Linux without build tools:** up to 0.1.2 the setup stopped at once on systems without Clang, such as SteamOS, and left no log. From 0.1.3 `tools/linux_tools.py` fetches a locked set of
+packages into the data folder; it comes from the [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project (6bdaf42, MIT), after WRC: Rally Evolved, and was
+tried there with a whole setup and only SteamOS's programs in reach. Its six tests run here too. Systems with their own tools use those. The setup now also writes a log. Not tested: a real SteamOS.
 
 **Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
 `tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
