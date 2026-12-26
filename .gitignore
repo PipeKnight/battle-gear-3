@@ -32,3 +32,9 @@ table.cpp
 *.ARC
 *.ADS
 *.PSS
+
+# ps2nr checkout and SDK exports
+/.ps2nr/
+/ps2nr-sdk.zip
+/runtime.zip
+/ps2-native-recomp-*.zip

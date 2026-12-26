@@ -79,7 +79,7 @@ def main():
     configure = ["cmake", "-S", source, "-B", build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
                  f"-DCMAKE_CXX_COMPILER={cxx}",
                  f"-DCMAKE_CXX_FLAGS={simd_flags(cxx, args.simd)}",
-                 "-DCMAKE_REQUIRE_FIND_PACKAGE_SDL2=ON"]
+                 "-DPS2_REQUIRE_SDL2=ON"]
     make = ["cmake", "--build", build, "-j", str(args.jobs), "--target"]
     run(*configure, "-DPS2_GENERATED=")
     run(*make, "eerecomp", "vurecomp", *(["ps2runtime"] if args.tools_only else []))
