@@ -221,6 +221,17 @@ the unpacked package and my disc:
   stayed byte for byte the same. The game loads the ghost from that card, and a state saved by 0.1.0 goes on.
 - Again without a visible window and with the software renderer.
 
+**Version 0.1.2**, checked on 26 December 2026 with the published AppImage, before it was published:
+
+- The checksums of all six files match. In the AppImage, version, profile, icon, tools and runtime sources are those of commit 3e2a278. The other files were not opened.
+- In an empty home folder it refused a wrong file, set the game up from the disc without a usable graphics card and started ten times: with the defaults, with each of the
+  seven launcher choices, with its default data folder, and without a sound driver. The runner it built replays the way from power-on into the race: 110 pictures equal the reference.
+- Over a home folder that the published 0.1.1 had set up, it ran the setup once more and removed the old compiled game. The memory card, a changed `keys.ini` and a state
+  saved by 0.1.1 stayed byte for byte the same. The state goes on, and the game loads the ghost from that card; the pictures of that way compare with the older run exactly as those of 0.1.1 did.
+- With an NVIDIA RTX 4000 SFF Ada the setup's last step prepared the card in 19 seconds. The game then ran 2,100 frames in a window on a virtual screen and ended without an error.
+  28 pictures of that screen show the logos, the notices, the title and the opening movie without a visible fault. The memory card stayed unchanged.
+- Two checks had to be repeated because of faults in the test scripts, not in the game.
+
 **Windows, under Wine only:** on 25 December 2026 the files inside the published 0.1.0 EXE set the game up from the disc on Linux with Wine, with
 the build tools that the EXE would download. The Windows Python and compiler finished the setup in under 12 minutes on four shared cores, with all 22 vector
 programs. The game then opened its window, showed the Taito logo, read the memory card, left it unchanged and ended after 1,500 frames. Started
@@ -239,7 +250,8 @@ first vector unit also matched the interpreter. Nobody has set the game up from 
 A manual start of the workflow with a version builds the files without "-dev", collects them with their checksums, attests
 where they come from and verifies that. It publishes nothing. Version 0.1.0 was built this way from 02e7cfa
 ([run 51675759368](https://github.com/PipeKnight/battle-gear-3/actions/runs/51675759368)), version 0.1.1 from 3ef1f09
-([run 51782175347](https://github.com/PipeKnight/battle-gear-3/actions/runs/51782175347)). The version stands in `tools/package.py` only.
+([run 51782175347](https://github.com/PipeKnight/battle-gear-3/actions/runs/51782175347)), version 0.1.2 from 3e2a278
+([run 51886457643](https://github.com/PipeKnight/battle-gear-3/actions/runs/51886457643)). The version stands in `tools/package.py` only.
 
 The first package run with the release build (31c4de7) stopped on all three systems: a test started a developer tool that needs numpy, which
 those machines do not have. The tool now asks for numpy only when it runs, and the test leaves out added Python packages.
