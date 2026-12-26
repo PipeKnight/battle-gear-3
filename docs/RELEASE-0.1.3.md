@@ -33,7 +33,7 @@ Main Race asks once for the Entry ID and Password printed in the game's manual.
 **I have not played this version by hand.** Test programs did all of this without a screen, on Linux unless it says otherwise:
 
 - On Windows 11 the corrected check accepted an image with the real disc's directory and `SYSTEM.CNF` at their places, which the old one refused. It still refuses another disc.
-- The setup for systems without build tools comes from my Initial D: Special Stage port. There it ran from start to end on a Linux server with only the programs that SteamOS has. The download itself was not tested in full: the test took the same files from a copy.
+- The whole setup ran on a Linux server with only the programs that SteamOS has, and the game then showed its logos, notices, title and opening movie in a window on an NVIDIA card. The download itself was not tested in full: the test took the same files from a copy.
 - With 0.1.2, on the NVIDIA card, both ways of sending data gave the same pictures in a race, 50 of 50 at 1x and at 2x. On the way from power-on into a race, a start that changed over in the menus gave the same 110 pictures as one that used the new way from the beginning.
 - With 0.1.1 I compared pictures of the game window in a day race, a night race, at the start gate and on the result screen, with the software renderer and with an NVIDIA card at 1x to 4x.
 - With 0.1.0 and earlier builds the test program finished a beginner race, a downhill time attack, a downhill Quick Race and a Main Race against a rival. The car, the best time and its ghost were still there after a restart. It also drove the start of all six Quick Race courses in both directions, and no part of the game's code was missing.

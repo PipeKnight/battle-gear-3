@@ -235,6 +235,17 @@ the unpacked package and my disc:
   28 pictures of that screen show the logos, the notices, the title and the opening movie without a visible fault. The memory card stayed unchanged.
 - Two checks had to be repeated because of faults in the test scripts, not in the game.
 
+**Version 0.1.3**, checked on 26 December 2026 with the published files, before they were published:
+
+- The checksums of all six files match. In the AppImage, version, profile, icon, tools and runtime sources are those of commit d19b757.
+- On Windows 11 the finished EXE accepted the whole disc image and refused another disc and a file that is no disc. Only this check ran there. Under Wine with Wine-Mono the EXE
+  also went past the check into the setup and refused the disc of another game; the setup ends there because Wine has no real PowerShell to fetch the build tools.
+- Over a home folder that the published 0.1.2 had set up, the AppImage ran the setup once more and removed the old compiled game. The memory card, a changed `keys.ini` and a state saved by 0.1.2
+  stayed byte for byte the same. The state goes on, and the game loads the ghost from that card, with the same picture differences to the older run as 0.1.2.
+- In a window on a virtual screen with an NVIDIA RTX 4000 SFF Ada it ran 2,100 frames and ended without an error. 31 pictures of that screen show the logos, the notices and the opening movie without a
+  visible fault. The memory card stayed unchanged.
+- The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
+
 **Windows, under Wine only:** on 25 December 2026 the files inside the published 0.1.0 EXE set the game up from the disc on Linux with Wine, with
 the build tools that the EXE would download. The Windows Python and compiler finished the setup in under 12 minutes on four shared cores, with all 22 vector
 programs. The game then opened its window, showed the Taito logo, read the memory card, left it unchanged and ended after 1,500 frames. Started
@@ -260,7 +271,8 @@ A manual start of the workflow with a version builds the files without "-dev", c
 where they come from and verifies that. It publishes nothing. Version 0.1.0 was built this way from 02e7cfa
 ([run 51675759368](https://github.com/PipeKnight/battle-gear-3/actions/runs/51675759368)), version 0.1.1 from 3ef1f09
 ([run 51782175347](https://github.com/PipeKnight/battle-gear-3/actions/runs/51782175347)), version 0.1.2 from 3e2a278
-([run 51886457643](https://github.com/PipeKnight/battle-gear-3/actions/runs/51886457643)). The version stands in `tools/package.py` only.
+([run 51886457643](https://github.com/PipeKnight/battle-gear-3/actions/runs/51886457643)), version 0.1.3 from d19b757
+([run 51926513703](https://github.com/PipeKnight/battle-gear-3/actions/runs/51926513703)). The version stands in `tools/package.py` only.
 
 The first package run with the release build (31c4de7) stopped on all three systems: a test started a developer tool that needs numpy, which
 those machines do not have. The tool now asks for numpy only when it runs, and the test leaves out added Python packages.
@@ -388,7 +400,12 @@ macOS were not tried. After an update of the driver the wait can come back once.
 
 **Linux without build tools:** up to 0.1.2 the setup stopped at once on systems without Clang, such as SteamOS, and left no log. From 0.1.3 `tools/linux_tools.py` fetches a locked set of
 packages into the data folder; it comes from the [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project (6bdaf42, MIT), after WRC: Rally Evolved, and was
-tried there with a whole setup and only SteamOS's programs in reach. Its six tests run here too. Systems with their own tools use those. The setup now also writes a log. Not tested: a real SteamOS.
+tried there with a whole setup and only SteamOS's programs in reach. Its six tests run here too. Systems with their own tools use those. The setup now also writes a log.
+Tried with this game on 26 December 2026, with every way to the internet closed and the packages taken from a copy: with only SteamOS's programs in reach the whole setup ran in 985 seconds, prepared 22 vector programs and used no header
+of the test computer; with the build it is 1.7 GB. The game then ran 2,100 frames in a window on the NVIDIA card and showed its logos, notices, title and opening movie. The same package on a system with its own tools fetched nothing.
+From power-on into the race both builds, the one made with the fetched tools and the one made with the system's own, gave the same 110 pictures as the reference.
+Known fault in 0.1.3: if the path of the data folder has square brackets, a comma or a colon followed by a blank in it, the build tools cannot be installed. This was found in Initial D and not tried here; it concerns only systems without
+build tools of their own. Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
 
 **Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
 `tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
