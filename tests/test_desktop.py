@@ -27,6 +27,18 @@ class Program(unittest.TestCase):
 
 
 class Player(unittest.TestCase):
+    def test_vector_programs_that_cannot_be_prepared_do_not_stop_the_setup(self):
+        # A stand-in for the runner: it fails in every long run and passes the short one, or fails there too.
+        for short, passes in (("print('[ee] stopped after 1 frames, 1 cycles: frame limit reached')", True), ("raise SystemExit(1)", False)):
+            with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                command = [sys.executable, "-c", f"import sys\nif sys.argv[sys.argv.index('--frames') + 1] == '1': {short}\nelse: raise SystemExit(1)"]
+                if passes:
+                    desktop.warm_or_say(Path(temp), command, "clang++")
+                    self.assertIn("were not all prepared", said.getvalue())
+                else:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        desktop.warm_or_say(Path(temp), command, "clang++")
+
     def test_every_tool_starts_with_the_portable_python(self):
         """The portable Python for Windows does not look for modules beside a script; -I does the same here.
         -S leaves out added packages, which players do not have. --help must work without them and without other programs."""

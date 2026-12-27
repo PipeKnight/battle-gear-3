@@ -185,6 +185,30 @@ def warm(slot, command, compiler):
     print(f"{programs} vector programs ready", flush=True)
 
 
+def starts(slot, command, compiler):
+    """Whether the built game runs at all: one picture with the software renderer."""
+    log = slot / "warm-start.log"
+    try:
+        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+            together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
+                         env=environment(slot, compiler, "software"), stdout=stream, stderr=subprocess.STDOUT, timeout=600)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "stopped after 1 frames" in log.read_text(errors="replace")
+
+
+def warm_or_say(slot, command, compiler):
+    """A slow or busy computer may not finish the vector programs. The game compiles what is missing while it runs, so the setup goes on and says so.
+    Only a game that does not start at all stops it. What was finished stays: a library gets its name when it is complete."""
+    try:
+        warm(slot, command, compiler)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        if not starts(slot, command, compiler):
+            raise
+        why = "it took too long" if isinstance(error, subprocess.TimeoutExpired) else error
+        print(f"The vector programs were not all prepared: {why}. The game compiles the rest while you play and can stutter then", flush=True)
+
+
 def warm_card(slot, command, compiler, api="auto"):
     """Let the graphics driver compile the game's shaders now. Otherwise it does so at the first start, behind a black window. The driver keeps them
     for later starts, if it has a cache; NVIDIA's on Linux keeps them apart by DISPLAY, so the environment stays as it is. Never a reason to fail."""
@@ -266,7 +290,7 @@ def setup(args):
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():
         shutil.rmtree(slot / "vu")  # may hold a half-written library from an interrupted setup
-    warm(slot, runner_command(slot, program, image), compiler)
+    warm_or_say(slot, runner_command(slot, program, image), compiler)
     if args.api != "software":
         warm_card(slot, runner_command(slot, program, image), compiler, args.api)
     files = [slot / RUNNER, slot / "game" / program, *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
