@@ -109,7 +109,8 @@ saves private (`local/`).
   [zlib licence](third_party/gamecontrollerdb/LICENSE). The way to use it ([pad-list.patch](patches/pad-list.patch)) comes from the
   [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project, the correction for several controllers of one model
   from the Bomberman Kart project.
-- That the game starts without a usable graphics card ([no-software-card.patch](patches/no-software-card.patch)) comes from the Enthusia Professional Racing project.
+- That the game starts without a usable graphics card ([no-software-card.patch](patches/no-software-card.patch)) comes from the Enthusia Professional Racing project,
+  the correction that its note goes away from the Wangan Midnight project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

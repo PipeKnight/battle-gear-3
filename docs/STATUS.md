@@ -428,6 +428,8 @@ last resort, and in the Enthusia Professional Racing project the start crashed t
 [no-software-card.patch](../patches/no-software-card.patch) from that project (1cda224) passes over such a card. The runtime's own software renderer draws, a note over the picture names the cause for 12 seconds, and the setup says it too.
 - Checked on Linux with the runner and a made-up program, not with the game: without a driver, with a software driver (lavapipe), and with the same one asked for by name each start ran its 120 frames with the software renderer
   and the note. `PS2_GPU_SOFTWARE_ADAPTER=1` takes the software driver as before; tests that use it need this setting now. An NVIDIA card is used as before.
+- In the first form of the patch the note never went away. The corrected form comes from the Wangan Midnight project. Seen with this game in a race without a driver, a picture of the window every two seconds for 43 seconds:
+  the note is there up to 10.9 seconds, gone at 13.2 seconds and does not come back.
 - `tools/check_package.py` now also starts the runner as a player does, without choosing an API. On GitHub's Windows machines, which have only the Basic Render Driver, this start worked in the Enthusia project.
 - The step of the setup that prepares the graphics card opened its window without a screen, where SDL offers no Metal, so it could not work on a Mac; it said so and went on. It now does without that window (e49ca32 there). Not tried on a Mac here.
 - **Too slow to play like that:** in a race the runner needs about 740 million processor cycles for a picture, all threads together (E-cores of an i5-13500, 300 pictures). Two cores at 1.7 GHz have 3,400 million a second, so at best
