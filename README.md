@@ -99,6 +99,8 @@ saves private (`local/`).
   [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) project.
 - That controllers without a known layout join at their first button ([pad-layout.patch](patches/pad-layout.patch)) comes from the
   [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project.
+- That a controller gets its old port back ([pad-ports.patch](patches/pad-ports.patch)) comes from the Rumble Racing project, the switch in it from the
+  Wangan Midnight project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

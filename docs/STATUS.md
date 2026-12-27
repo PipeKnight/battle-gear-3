@@ -317,6 +317,11 @@ trigger to the stick, the runs above the way from the stick to the car. Nobody h
 Wangan Midnight, b556c27) it gets the usual layout for its number of buttons, sticks and hats and joins at the first button pressed on it. In a race a virtual controller of that kind (6 axes, 24 buttons, a hat) joined with one
 button and drove the car up to 130 km/h with another. The controller test passes in the classic, racing trigger and wheel layouts, also with the pedals on the right stick. No real controller was tried.
 
+**A controller that gets lost and comes back** (for 0.1.4): [pad-ports.patch](../patches/pad-ports.patch) from the Rumble Racing project (a50c700), with a switch by Wangan Midnight (a9f7999), gives it its old port again. In a
+race two virtual controllers were pulled out and came back in the other order: each had its port again, and the car drove on. The patch can also show the game an empty port for 30 frames, so that it can pause.
+**This game does not pause then**; the car only coasts, and afterwards the game sets the controller up again. With a controller back after 60 frames the car picked up speed about half a second later. The start therefore
+leaves the empty moment out (`PS2_PAD_EMPTY=0`): the race is then the same as in 0.1.3, 84 of 84 pictures. Two places of the patch had to be fitted to pad-pedal-stick.patch; its logic is the same. No real controller was tried.
+
 **Older processors:** in the time attack a build for SSE2 gives the same pictures as the AVX2 build for the first 93 seconds (32 of 32), and a build
 for SSE4.1 for the first 49 (17 of 17). Their speed was not measured.
 

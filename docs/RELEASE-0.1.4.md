@@ -7,6 +7,8 @@ This version is in development. These notes grow with it.
 - **Windows with RecompLauncher:** no empty console window stays beside the game. It can still flash for a moment.
 - **Saving:** the game's memory card is prepared for writing in small parts instead of all at once. The card itself is the same as before.
 - **Unknown controllers:** a controller without a known button layout now joins when you press a button on it and gets the usual layout. If a button is in the wrong place, F1, Change keys swaps it.
+- **Lost controllers:** a controller that comes back, after an empty battery or a loose cable, belongs to the same player as before. A message says that it is gone or back. The game does not pause
+  by itself then; the keyboard works meanwhile.
 
 ### Known limits
 
