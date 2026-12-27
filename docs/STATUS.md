@@ -324,8 +324,10 @@ leaves the empty moment out (`PS2_PAD_EMPTY=0`): the race is then the same as in
 
 **The community's list of controllers** (for 0.1.4): [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) is part of the packages, unchanged, and [pad-list.patch](../patches/pad-list.patch) from the
 Initial D: Special Stage project (0d75bd1, in the form of Wangan Midnight, a35e719) asks it about a controller that SDL does not know, before the layout is guessed by its shape. A controller that works keeps its layout.
-For all 71 Windows entries of 8BitDo controllers every button, hat and axis arrives in the right place (152 checks with virtual controllers). In a race a made-up entry with the accelerator on an unusual button drove the
+For all 71 Windows entries of 8BitDo controllers every button, hat and axis arrives in the right place (154 checks with virtual controllers). In a race a made-up entry with the accelerator on an unusual button drove the
 car; without the entry the same button did nothing. The package carries the list byte for byte. No real controller was tried.
+The first form of the patch let only the first of several controllers of one model join when they were connected together. The correction comes from the Bomberman Kart project (eb7936a). In a race two such virtual
+controllers, connected in the same frame, now take ports 1 and 2; before, the second one was left out.
 
 **Older processors:** in the time attack a build for SSE2 gives the same pictures as the AVX2 build for the first 93 seconds (32 of 32), and a build
 for SSE4.1 for the first 49 (17 of 17). Their speed was not measured.

@@ -104,7 +104,8 @@ saves private (`local/`).
 - The button layouts of controllers that SDL does not know come from the community's
   [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
   [zlib licence](third_party/gamecontrollerdb/LICENSE). The way to use it ([pad-list.patch](patches/pad-list.patch)) comes from the
-  [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project.
+  [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project, the correction for several controllers of one model
+  from the Bomberman Kart project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).
