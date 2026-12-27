@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version, such as 0.1.0. Leave it empty for a development build. Nothing is published.
+        description: Release version, such as 1.0.0. Leave it empty for a development build. Nothing is published.
         type: string
         default: ""
       macos_runner:

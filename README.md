@@ -4,9 +4,9 @@ An independent port of *Battle Gear 3* (バトルギア3, Taito, 2003) for PlayS
 computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65434`, version 1.02, only.
 The game's menus are mostly in Japanese; Circle confirms.
 
-**The current version is [0.1.3](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.3) of 26 December 2026.** On Linux a test program has driven a
+**The current version is [1.0.0](https://github.com/PipeKnight/battle-gear-3/releases/tag/v1.0.0).** On Linux a test program has driven a
 beginner race, a downhill time attack whose record survived a restart, a Quick Race downhill and one Main Race against a rival.
-Nobody has played it by hand. On Windows and macOS only a test without the game has run. See [status](docs/STATUS.md) for what has been
+Nobody has played it by hand. On Windows and macOS only a test without the game has run here; two players report that 0.1.3 works, one on Windows and one on SteamOS. See [status](docs/STATUS.md) for what has been
 observed and [open checks](docs/ACCEPTANCE.md) for what is missing.
 
 No game data is included. You need an `.iso` image of your own disc. Main Race asks once for the Entry ID and Password
@@ -14,7 +14,7 @@ printed in the game's manual.
 
 ## Download
 
-The files are on the page of [version 0.1.3](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.3); all versions are on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
+The files are on the page of [version 1.0.0](https://github.com/PipeKnight/battle-gear-3/releases/tag/v1.0.0); all versions are on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
 
 | System | File | Needed first |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ The files are on the page of [version 0.1.3](https://github.com/PipeKnight/battl
 | macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, curl, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
 The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core generation (2013, such as HD Graphics 4400) and older have neither.
-From 0.1.4 on the processor draws the picture there, which is too slow to play.
+The processor draws the picture there, which is too slow to play.
 
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher.
 `SHA256SUMS` lists the checksums. Where the files come from can be checked with GitHub's tool:
@@ -43,7 +43,9 @@ builds the game once more; memory card and keys stay. Keep the image where it is
 card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\BattleGear3Recomp`,
 `~/.local/share/BattleGear3Recomp` or `~/Library/Application Support/BattleGear3Recomp`.
 
-- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
+- **Keyboard:** W A S D or the arrow keys drive and move through the menus, Space is the handbrake, C changes the view, Enter chooses, Escape goes back;
+  holding Escape ends a race. The other keys are under F1, Keys. A `keys.ini` of an older version gets this layout only if no key was changed in it.
+- **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit. It also holds the game; a race has no pause of its own. A note at the start names the key.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers are analog: the
@@ -111,6 +113,9 @@ saves private (`local/`).
   from the Bomberman Kart project.
 - That the game starts without a usable graphics card ([no-software-card.patch](patches/no-software-card.patch)) comes from the Enthusia Professional Racing project,
   the correction that its note goes away from the Wangan Midnight project.
+- The driving keys ([driving-keys.patch](patches/driving-keys.patch)) and the note at the start that names F1 ([start-hint.patch](patches/start-hint.patch)) come from the
+  [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) project, the lines in the log about slow seconds
+  ([slow-seconds.patch](patches/slow-seconds.patch)) from the Kaido Battle 2 project, and that the setup goes on without all vector programs from the The Fast and the Furious project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).
