@@ -22,6 +22,9 @@ The files are on the page of [version 0.1.3](https://github.com/PipeKnight/battl
 | Linux x64 | `BattleGear3-Linux-x64.AppImage` or `.tar.gz` | Python 3.10+ and curl; the first start downloads the build tools if the system lacks them |
 | macOS 15, Apple Silicon | `BattleGear3-macOS-arm64.dmg`; the ZIP is the same app for RecompLauncher | Python 3.10+, Clang, CMake, Ninja, curl, SDL2, for example `brew install cmake ninja sdl2` and Xcode's command line tools |
 
+The game needs a graphics card with Direct3D 12 or Vulkan (on a Mac: Metal). On Windows, Intel graphics of the 4th Core generation (2013, such as HD Graphics 4400) and older have neither.
+From 0.1.4 on the processor draws the picture there, which is too slow to play.
+
 The programs are not signed with a paid certificate, so Windows and macOS may warn about an unknown publisher.
 `SHA256SUMS` lists the checksums. Where the files come from can be checked with GitHub's tool:
 
@@ -106,6 +109,7 @@ saves private (`local/`).
   [zlib licence](third_party/gamecontrollerdb/LICENSE). The way to use it ([pad-list.patch](patches/pad-list.patch)) comes from the
   [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project, the correction for several controllers of one model
   from the Bomberman Kart project.
+- That the game starts without a usable graphics card ([no-software-card.patch](patches/no-software-card.patch)) comes from the Enthusia Professional Racing project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).

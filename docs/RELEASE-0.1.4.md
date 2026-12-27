@@ -10,7 +10,9 @@ This version is in development. These notes grow with it.
 - **Unknown controllers:** a controller without a known button layout now joins when you press a button on it and gets the usual layout. If a button is in the wrong place, F1, Change keys swaps it.
 - **Lost controllers:** a controller that comes back, after an empty battery or a loose cable, belongs to the same player as before. A message says that it is gone or back. The game does not pause
   by itself then; the keyboard works meanwhile.
+- **Computers without a usable graphics card:** where the graphics chip has neither Direct3D 12 nor Vulkan, such as the Intel HD Graphics 4400 of 2013 on Windows, the start could crash. Now the processor draws the picture
+  and a note over it names the cause. Without such a card the game is too slow to play.
 
 ### Known limits
 
-- Those of [version 0.1.3](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.3). Since then one player has reported that 0.1.3 works after the corrected disc check of the Windows version.
+- Those of [version 0.1.3](https://github.com/PipeKnight/battle-gear-3/releases/tag/v0.1.3). Since then one player has reported that 0.1.3 works after the corrected disc check of the Windows version, and another that it works well on SteamOS.

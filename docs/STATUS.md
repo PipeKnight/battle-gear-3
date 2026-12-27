@@ -423,6 +423,16 @@ on a very busy server (load 71 to 79 on eight slow cores for this game), each ru
 Without a usable graphics card the setup says so and still finishes: checked with a package and a full setup from the disc. With `--api software` the step is left out. Other cards, Windows and
 macOS were not tried. After an update of the driver the wait can come back once.
 
+**A computer without a usable graphics card** (for 0.1.4): where a chip has neither Direct3D 12 nor Vulkan, Windows offers only Microsoft's Basic Render Driver, a graphics card that a program only plays. The runtime took it as a
+last resort, and in the Enthusia Professional Racing project the start crashed there for a player, inside `d3d10warp.dll`. No such report exists for this game, but it had the same code; the crash itself was not reproduced.
+[no-software-card.patch](../patches/no-software-card.patch) from that project (1cda224) passes over such a card. The runtime's own software renderer draws, a note over the picture names the cause for 12 seconds, and the setup says it too.
+- Checked on Linux with the runner and a made-up program, not with the game: without a driver, with a software driver (lavapipe), and with the same one asked for by name each start ran its 120 frames with the software renderer
+  and the note. `PS2_GPU_SOFTWARE_ADAPTER=1` takes the software driver as before; tests that use it need this setting now. An NVIDIA card is used as before.
+- `tools/check_package.py` now also starts the runner as a player does, without choosing an API. On GitHub's Windows machines, which have only the Basic Render Driver, this start worked in the Enthusia project.
+- The step of the setup that prepares the graphics card opened its window without a screen, where SDL offers no Metal, so it could not work on a Mac; it said so and went on. It now does without that window (e49ca32 there). Not tried on a Mac here.
+- **Too slow to play like that:** in a race the runner needs about 740 million processor cycles for a picture, all threads together (E-cores of an i5-13500, 300 pictures). Two cores at 1.7 GHz have 3,400 million a second, so at best
+  about 5 pictures a second instead of 60. This is counted in cycles, not measured on such a computer.
+
 **Linux without build tools:** up to 0.1.2 the setup stopped at once on systems without Clang, such as SteamOS, and left no log. From 0.1.3 `tools/linux_tools.py` fetches a locked set of
 packages into the data folder; it comes from the [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project (6bdaf42, MIT), after WRC: Rally Evolved, and was
 tried there with a whole setup and only SteamOS's programs in reach. Its six tests run here too. Systems with their own tools use those. The setup now also writes a log.
@@ -435,7 +445,8 @@ tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's prog
 ran in such a folder in 497 seconds, again with only SteamOS's programs in reach and every way to the internet closed: it fetched the tools from a copy, prepared 22 vector programs, and the direct start
 ran its 300 frames. The first 30 pictures of the way from power-on equal the reference, and the controller test, built there with the same tools, passes in every layout. That build also held the card and
 controller changes then in preparation for 0.1.4. No graphics card was in reach, so the step that prepares it was skipped.
-Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
+On 27 December 2026 a player on SteamOS with a Ryzen Z1 Extreme, so with Radeon graphics, wrote that 0.1.3 works great. The report does not say how the game was started or which parts were played.
+Not tested by the project itself: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
 
 **Folders with brackets, an apostrophe or an ampersand:** up to 0.1.3 the runtime's own small build steps passed such paths to the shell unprotected, and the build stopped.
 [any-folder.patch](../patches/any-folder.patch) from the Initial D: Special Stage project (09b598f) protects all eight of them. In "Games (SD card) & [2]"
