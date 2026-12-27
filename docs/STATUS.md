@@ -313,6 +313,10 @@ are down it brakes, and an accelerator past its middle holds Cross; the car then
 In the key patterns C, D, G and H the right stick steers, and in B and F Cross is the brake. The controller test covers the way from a
 trigger to the stick, the runs above the way from the stick to the car. Nobody has driven with a real controller.
 
+**Controllers that SDL does not know** (for 0.1.4): up to 0.1.3 such a controller did nothing. With [pad-layout.patch](../patches/pad-layout.patch) from the Initial D: Special Stage project (c4c85e4, in the form of
+Wangan Midnight, b556c27) it gets the usual layout for its number of buttons, sticks and hats and joins at the first button pressed on it. In a race a virtual controller of that kind (6 axes, 24 buttons, a hat) joined with one
+button and drove the car up to 130 km/h with another. The controller test passes in the classic, racing trigger and wheel layouts, also with the pedals on the right stick. No real controller was tried.
+
 **Older processors:** in the time attack a build for SSE2 gives the same pictures as the AVX2 build for the first 93 seconds (32 of 32), and a build
 for SSE4.1 for the first 49 (17 of 17). Their speed was not measured.
 
