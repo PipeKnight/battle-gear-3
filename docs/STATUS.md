@@ -322,6 +322,11 @@ race two virtual controllers were pulled out and came back in the other order: e
 **This game does not pause then**; the car only coasts, and afterwards the game sets the controller up again. With a controller back after 60 frames the car picked up speed about half a second later. The start therefore
 leaves the empty moment out (`PS2_PAD_EMPTY=0`): the race is then the same as in 0.1.3, 84 of 84 pictures. Two places of the patch had to be fitted to pad-pedal-stick.patch; its logic is the same. No real controller was tried.
 
+**The community's list of controllers** (for 0.1.4): [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) is part of the packages, unchanged, and [pad-list.patch](../patches/pad-list.patch) from the
+Initial D: Special Stage project (0d75bd1, in the form of Wangan Midnight, a35e719) asks it about a controller that SDL does not know, before the layout is guessed by its shape. A controller that works keeps its layout.
+For all 71 Windows entries of 8BitDo controllers every button, hat and axis arrives in the right place (152 checks with virtual controllers). In a race a made-up entry with the accelerator on an unusual button drove the
+car; without the entry the same button did nothing. The package carries the list byte for byte. No real controller was tried.
+
 **Older processors:** in the time attack a build for SSE2 gives the same pictures as the AVX2 build for the first 93 seconds (32 of 32), and a build
 for SSE4.1 for the first 49 (17 of 17). Their speed was not measured.
 

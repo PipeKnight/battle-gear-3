@@ -41,7 +41,7 @@ card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\Ba
 `~/.local/share/BattleGear3Recomp` or `~/Library/Application Support/BattleGear3Recomp`.
 
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, keys, quit.
-- A controller that is not known by its model joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
+- Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers are analog: the
   car follows how far they are pressed. Keep the game's key pattern at A, its default; in other patterns the triggers can steer or
@@ -101,6 +101,10 @@ saves private (`local/`).
   [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project.
 - That a controller gets its old port back ([pad-ports.patch](patches/pad-ports.patch)) comes from the Rumble Racing project, the switch in it from the
   Wangan Midnight project.
+- The button layouts of controllers that SDL does not know come from the community's
+  [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) at commit `70f82c2cf9390c3f0add552eb36b60d360c4f91d`, unchanged, under the
+  [zlib licence](third_party/gamecontrollerdb/LICENSE). The way to use it ([pad-list.patch](patches/pad-list.patch)) comes from the
+  [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project.
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).
