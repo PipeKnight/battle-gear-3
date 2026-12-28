@@ -313,6 +313,22 @@ are down it brakes, and an accelerator past its middle holds Cross; the car then
 In the key patterns C, D, G and H the right stick steers, and in B and F Cross is the brake. The controller test covers the way from a
 trigger to the stick, the runs above the way from the stick to the car. Nobody has driven with a real controller.
 
+**Controllers that SDL does not know** (for 0.1.4): up to 0.1.3 such a controller did nothing. With [pad-layout.patch](../patches/pad-layout.patch) from the Initial D: Special Stage project (c4c85e4, in the form of
+Wangan Midnight, b556c27) it gets the usual layout for its number of buttons, sticks and hats and joins at the first button pressed on it. In a race a virtual controller of that kind (6 axes, 24 buttons, a hat) joined with one
+button and drove the car up to 130 km/h with another. The controller test passes in the classic, racing trigger and wheel layouts, also with the pedals on the right stick. No real controller was tried.
+
+**A controller that gets lost and comes back** (for 0.1.4): [pad-ports.patch](../patches/pad-ports.patch) from the Rumble Racing project (a50c700), with a switch by Wangan Midnight (a9f7999), gives it its old port again. In a
+race two virtual controllers were pulled out and came back in the other order: each had its port again, and the car drove on. The patch can also show the game an empty port for 30 frames, so that it can pause.
+**This game does not pause then**; the car only coasts, and afterwards the game sets the controller up again. With a controller back after 60 frames the car picked up speed about half a second later. The start therefore
+leaves the empty moment out (`PS2_PAD_EMPTY=0`): the race is then the same as in 0.1.3, 84 of 84 pictures. Two places of the patch had to be fitted to pad-pedal-stick.patch; its logic is the same. No real controller was tried.
+
+**The community's list of controllers** (for 0.1.4): [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) is part of the packages, unchanged, and [pad-list.patch](../patches/pad-list.patch) from the
+Initial D: Special Stage project (0d75bd1, in the form of Wangan Midnight, a35e719) asks it about a controller that SDL does not know, before the layout is guessed by its shape. A controller that works keeps its layout.
+For all 71 Windows entries of 8BitDo controllers every button, hat and axis arrives in the right place (154 checks with virtual controllers). In a race a made-up entry with the accelerator on an unusual button drove the
+car; without the entry the same button did nothing. The package carries the list byte for byte. No real controller was tried.
+The first form of the patch let only the first of several controllers of one model join when they were connected together. The correction comes from the Bomberman Kart project (eb7936a). In a race two such virtual
+controllers, connected in the same frame, now take ports 1 and 2; before, the second one was left out.
+
 **Older processors:** in the time attack a build for SSE2 gives the same pictures as the AVX2 build for the first 93 seconds (32 of 32), and a build
 for SSE4.1 for the first 49 (17 of 17). Their speed was not measured.
 
@@ -407,6 +423,18 @@ on a very busy server (load 71 to 79 on eight slow cores for this game), each ru
 Without a usable graphics card the setup says so and still finishes: checked with a package and a full setup from the disc. With `--api software` the step is left out. Other cards, Windows and
 macOS were not tried. After an update of the driver the wait can come back once.
 
+**A computer without a usable graphics card** (for 0.1.4): where a chip has neither Direct3D 12 nor Vulkan, Windows offers only Microsoft's Basic Render Driver, a graphics card that a program only plays. The runtime took it as a
+last resort, and in the Enthusia Professional Racing project the start crashed there for a player, inside `d3d10warp.dll`. No such report exists for this game, but it had the same code; the crash itself was not reproduced.
+[no-software-card.patch](../patches/no-software-card.patch) from that project (1cda224) passes over such a card. The runtime's own software renderer draws, a note over the picture names the cause for 12 seconds, and the setup says it too.
+- Checked on Linux with the runner and a made-up program, not with the game: without a driver, with a software driver (lavapipe), and with the same one asked for by name each start ran its 120 frames with the software renderer
+  and the note. `PS2_GPU_SOFTWARE_ADAPTER=1` takes the software driver as before; tests that use it need this setting now. An NVIDIA card is used as before.
+- In the first form of the patch the note never went away. The corrected form comes from the Wangan Midnight project. Seen with this game in a race without a driver, a picture of the window every two seconds for 43 seconds:
+  the note is there up to 10.9 seconds, gone at 13.2 seconds and does not come back.
+- `tools/check_package.py` now also starts the runner as a player does, without choosing an API. On GitHub's Windows machines, which have only the Basic Render Driver, this start worked in the Enthusia project.
+- The step of the setup that prepares the graphics card opened its window without a screen, where SDL offers no Metal, so it could not work on a Mac; it said so and went on. It now does without that window (e49ca32 there). Not tried on a Mac here.
+- **Too slow to play like that:** in a race the runner needs about 740 million processor cycles for a picture, all threads together (E-cores of an i5-13500, 300 pictures). Two cores at 1.7 GHz have 3,400 million a second, so at best
+  about 5 pictures a second instead of 60. This is counted in cycles, not measured on such a computer.
+
 **Linux without build tools:** up to 0.1.2 the setup stopped at once on systems without Clang, such as SteamOS, and left no log. From 0.1.3 `tools/linux_tools.py` fetches a locked set of
 packages into the data folder; it comes from the [Initial D: Special Stage](https://github.com/PipeKnight/initial-d-special-stage) project (6bdaf42, MIT), after WRC: Rally Evolved, and was
 tried there with a whole setup and only SteamOS's programs in reach. Its six tests run here too. Systems with their own tools use those. The setup now also writes a log.
@@ -415,8 +443,12 @@ of the test computer; with the build it is 1.7 GB. The game then ran 2,100 frame
 From power-on into the race both builds, the one made with the fetched tools and the one made with the system's own, gave the same 110 pictures as the reference.
 Known fault in 0.1.3: if the path of the data folder has square brackets, a comma or a colon followed by a blank in it, the build tools cannot be installed. This was found in Initial D and not tried here; it concerns only systems without
 build tools of their own. For 0.1.4 the corrected file (c631619) puts the tools into `~/.local/share/game-build-tools` in such a case. On 26 December 2026 it installed the real
-tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's programs in reach and no internet, and compiled the runtime's translator there. No full setup of this game has run in such a folder yet.
-Not tested: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
+tool set for a setup folder in "Games (SD card) & [2]", with only SteamOS's programs in reach and no internet, and compiled the runtime's translator there. The same evening the whole setup of this game
+ran in such a folder in 497 seconds, again with only SteamOS's programs in reach and every way to the internet closed: it fetched the tools from a copy, prepared 22 vector programs, and the direct start
+ran its 300 frames. The first 30 pictures of the way from power-on equal the reference, and the controller test, built there with the same tools, passes in every layout. That build also held the card and
+controller changes then in preparation for 0.1.4. No graphics card was in reach, so the step that prepares it was skipped.
+On 27 December 2026 a player on SteamOS with a Ryzen Z1 Extreme, so with Radeon graphics, wrote that 0.1.3 works great. The report does not say how the game was started or which parts were played.
+Not tested by the project itself: a real SteamOS, Gaming Mode, a Radeon card, the download in full.
 
 **Folders with brackets, an apostrophe or an ampersand:** up to 0.1.3 the runtime's own small build steps passed such paths to the shell unprotected, and the build stopped.
 [any-folder.patch](../patches/any-folder.patch) from the Initial D: Special Stage project (09b598f) protects all eight of them. In "Games (SD card) & [2]"
@@ -425,7 +457,12 @@ all 26 files that these steps make were built with the patch; without it the sam
 **Ending the setup early:** up to 0.1.2 a program that ended only the first process of the setup could leave the unseen game of the preparation running until its last frame.
 `tools/together.py` from the sibling project [WRC 3](https://github.com/PipeKnight/wrc-3) (be301a4, MIT) ties the compiler, the preparation and the graphics card step to the setup:
 a small watcher on Linux and macOS, a job object on Windows. A test in `tests/test_desktop.py` kills a made-up setup and waits until everything it started has ended; it was run on Linux only.
-No full setup of this game has run with the change yet. A launcher that ends only the Windows EXE still leaves the setup below it running.
+On Linux a full setup of this game has run to its end with the change. A launcher that ends only the Windows EXE still leaves the setup below it running.
+
+**Writing the memory card:** after a save the runtime copies the whole card for the thread that writes the file. Up to 0.1.3 it did so within one picture. For 0.1.4 the copy is made in 32 parts over quiet
+pictures, a change from the WRC: Rally Evolved project (fb5f1d4) in [ps2-native-recomp-z-card-write.patch](../patches/ps2-native-recomp-z-card-write.patch). That project's test for interrupted saves,
+failures, retries and slow disks passes with our sources. In this game a new name and garage saved to an empty card gave the same card as 0.1.3, byte for byte, and the same 50 pictures; 1.25 million bytes
+of the card had changed. A cold start with that card goes straight to the main race's menu, with the car from the garage. Whether a player notices the difference in time was not measured.
 
 **No sound driver:** version 0.1.0 does not start when SDL finds no usable sound driver, for example with an `SDL_AUDIODRIVER` setting it does not know.
 [sound-driver.patch](../patches/sound-driver.patch) lets the game start without sound; the log says so. Its test (`ps2startsdltest`) is part of the package check,
