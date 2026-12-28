@@ -479,6 +479,8 @@ In this game it stands on the black screen before the Taito logo. Saved states a
 **Full screen without a window manager** (for the version after 1.0.0): on an X server that runs no window manager, SDL kept the window at its old size and the picture was cut off, in every version so far.
 [fullscreen-guard.patch](../patches/fullscreen-guard.patch) from the Enthusia Professional Racing project (0e98745) draws full screen there as a borderless window of the screen's size. Its test `ps2fullscreentest` starts in full
 screen and as a window, switches three times each and compares the sizes that SDL and X report; it passes with and without a window manager (openbox). The controller tests pass as before. This is a test of the window, not of the game.
+The game itself was also looked at, at the start of a race on virtual screens with 1600x900 and 1280x800 points: the whole picture is there in full screen with and without a window manager. Version 1.0.0 without one cuts it off at
+the right and the bottom.
 
 **Faster exact sums for VU0** (for the version after 1.0.0): [vu0-sums.patch](../patches/vu0-sums.patch) adds four lanes at once with plain vector operations. Before, only AVX2 did so; other processors added lane by lane.
 The method comes from the R: Racing Evolution project (b5b1ac7), the form for this game and the test `tests/vu0_sums.py` from the Kaido Battle 2 project. Million processor cycles for a picture of the race start, software
@@ -508,7 +510,8 @@ renderer without drawing, median of six runs of each on a busy server:
 - The 259 pictures of the five drives are the same as with the 22 programs, byte for byte.
 - Cost: the step took 200 seconds with four compile jobs, against 249 seconds before with two, one run each on a busy server. With two jobs for both it was slower, about 470 against 320 seconds. The step now uses as many
   jobs as the rest of the setup. The libraries grow from 0.4 to 1.6 MB.
-- Whether compiling that one program was visible as a stutter was not measured. The setup as a whole was not run again with this change.
+- Whether compiling that one program was visible as a stutter was not measured. The whole setup, from an empty home folder on Linux without a usable graphics
+  card, finished in 717 seconds on a busy server with 96 programs ready; the next start loaded all of them, and 110 pictures on the way from power-on into a race match the reference. It was not run on Windows or macOS.
 - The check at the end of the step now compares the programs made with the programs loaded. It used to count the places asked for and would have reported a failure here; `tests/test_desktop.py` covers it.
 
 **Slow seconds in the log** (for 1.0.0): [slow-seconds.patch](../patches/slow-seconds.patch) from the Kaido Battle 2 project (b028623) writes a line for every second below 95 % of the speed, with the load of the processor and the
