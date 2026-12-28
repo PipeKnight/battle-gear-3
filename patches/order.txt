@@ -115,3 +115,6 @@ pad-layout.patch
 pad-ports.patch
 pad-list.patch
 no-software-card.patch
+slow-seconds.patch
+driving-keys.patch
+start-hint.patch
