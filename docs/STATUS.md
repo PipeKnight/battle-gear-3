@@ -479,8 +479,8 @@ In this game it stands on the black screen before the Taito logo. Saved states a
 **Full screen without a window manager** (for the version after 1.0.0): on an X server that runs no window manager, SDL kept the window at its old size and the picture was cut off, in every version so far.
 [fullscreen-guard.patch](../patches/fullscreen-guard.patch) from the Enthusia Professional Racing project (0e98745) draws full screen there as a borderless window of the screen's size. Its test `ps2fullscreentest` starts in full
 screen and as a window, switches three times each and compares the sizes that SDL and X report; it passes with and without a window manager (openbox). The controller tests pass as before. This is a test of the window, not of the game.
-The game itself was also looked at, at the start of a race on virtual screens with 1600x900 and 1280x800 points: the whole picture is there in full screen with and without a window manager. Version 1.0.0 without one cuts it off at
-the right and the bottom.
+The game itself was also looked at, at the start of a race on virtual screens: the whole picture is there in full screen at 1600x900 with and without a window manager, and at 1280x800 without one (not looked at with one).
+Version 1.0.0 at 1600x900 without a window manager cuts it off at the right and the bottom.
 
 **Faster exact sums for VU0** (for the version after 1.0.0): [vu0-sums.patch](../patches/vu0-sums.patch) adds four lanes at once with plain vector operations. Before, only AVX2 did so; other processors added lane by lane.
 The method comes from the R: Racing Evolution project (b5b1ac7), the form for this game and the test `tests/vu0_sums.py` from the Kaido Battle 2 project. Million processor cycles for a picture of the race start, software
