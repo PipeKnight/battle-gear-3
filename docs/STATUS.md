@@ -476,6 +476,10 @@ menus on 27 December 2026:
 **A note that names F1** (for 1.0.0): in full screen nothing said how to leave the game. [start-hint.patch](../patches/start-hint.patch) (19a9c44 there) shows "F1: menu and quit" for five seconds after the first 50 pictures.
 In this game it stands on the black screen before the Taito logo. Saved states and recorded pictures do not contain it.
 
+**Full screen without a window manager** (for the version after 1.0.0): on an X server that runs no window manager, SDL kept the window at its old size and the picture was cut off, in every version so far.
+[fullscreen-guard.patch](../patches/fullscreen-guard.patch) from the Enthusia Professional Racing project (0e98745) draws full screen there as a borderless window of the screen's size. Its test `ps2fullscreentest` starts in full
+screen and as a window, switches three times each and compares the sizes that SDL and X report; it passes with and without a window manager (openbox). The controller tests pass as before. This is a test of the window, not of the game.
+
 **Slow seconds in the log** (for 1.0.0): [slow-seconds.patch](../patches/slow-seconds.patch) from the Kaido Battle 2 project (b028623) writes a line for every second below 95 % of the speed, with the load of the processor and the
 waits for values from the graphics card. Seen with this game on a very busy server. The three patches cost no measurable time: 104 and 99 million processor cycles for a picture of a race on the NVIDIA card, 107 and 115 without them.
 

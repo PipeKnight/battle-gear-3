@@ -118,3 +118,4 @@ no-software-card.patch
 slow-seconds.patch
 driving-keys.patch
 start-hint.patch
+fullscreen-guard.patch
