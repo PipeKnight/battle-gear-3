@@ -494,6 +494,23 @@ renderer without drawing, median of six runs of each on a busy server:
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
 
+**All vector programs in the setup** (for the version after 1.0.0): the setup plays one race and prepared the 22 vector programs that it starts. After such a setup I counted what the game still compiled while playing:
+
+| Drive | 1.0.0 | Now |
+|---|---|---|
+| Duel in the main race | 1 | 0 |
+| Quick race, three laps | 1 (the same program) | 0 |
+| Time attack for beginners, time attack downhill, quick race on the hill | 0 | 0 |
+
+- Six other courses from the quick race menu and the options menu needed no further program with 1.0.0 either; they were not repeated.
+- The setup now also cuts the programs out of the player's own boot program ([tools/vectors.py](../tools/vectors.py)) and compiles them before the race
+  ([vu1-prepare-programs.patch](../patches/vu1-prepare-programs.patch)). 96 are ready afterwards. Four more places are left out: the generator makes no program there, and none of the five drives needed one.
+- The 259 pictures of the five drives are the same as with the 22 programs, byte for byte.
+- Cost: the step took 200 seconds with four compile jobs, against 249 seconds before with two, one run each on a busy server. With two jobs for both it was slower, about 470 against 320 seconds. The step now uses as many
+  jobs as the rest of the setup. The libraries grow from 0.4 to 1.6 MB.
+- Whether compiling that one program was visible as a stutter was not measured. The setup as a whole was not run again with this change.
+- The check at the end of the step now compares the programs made with the programs loaded. It used to count the places asked for and would have reported a failure here; `tests/test_desktop.py` covers it.
+
 **Slow seconds in the log** (for 1.0.0): [slow-seconds.patch](../patches/slow-seconds.patch) from the Kaido Battle 2 project (b028623) writes a line for every second below 95 % of the speed, with the load of the processor and the
 waits for values from the graphics card. Seen with this game on a very busy server. The three patches cost no measurable time: 104 and 99 million processor cycles for a picture of a race on the NVIDIA card, 107 and 115 without them.
 

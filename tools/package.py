@@ -28,7 +28,7 @@ APP_ID = "io.github.PipeKnight.BattleGear3"
 PROFILE = ROOT / "recomplauncher.json"
 PACKAGING = ROOT / "packaging"
 FOLDERS = ("cmake", "runtime", "recomp", "host", "tests")  # of the runtime
-TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/translate.py", "tools/vu0.py",
+TOOLS = ("tools/backend.py", "tools/build.py", "tools/desktop.py", "tools/disc.py", "tools/entries.txt", "tools/linux_tools.py", "tools/linux-sdk.explicit", "tools/together.py", "tools/translate.py", "tools/vectors.py", "tools/vu0.py",
          *(f"third_party/gamecontrollerdb/{name}" for name in ("gamecontrollerdb.txt", "LICENSE", "COMMIT")))
 
 

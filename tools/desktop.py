@@ -22,6 +22,7 @@ from build import EXE, ROOT
 import disc as discs
 import linux_tools
 import together
+import vectors
 
 TITLE = "Battle Gear 3"
 DATA = "BATTLE_GEAR_3_DATA"
@@ -154,12 +155,12 @@ def environment(slot, compiler, api="auto"):
     return env
 
 
-def warm(slot, command, compiler):
+def warm(slot, command, compiler, program, jobs=2):
     """Compile the vector programs. The software renderer draws only now and then, so no graphics card is needed."""
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
-    env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS="2")
-    programs = 0
+    env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS=str(jobs), PS2_VU_LIVE_CHUNK=str(16 * jobs))
+    asked = programs = 0
     for part, name, frames in ((0.75, "prepare", ROUTES["prepare"]), (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
         presses = []
@@ -168,6 +169,13 @@ def warm(slot, command, compiler):
                 if line.split("#")[0].strip():
                     presses += ["--press", line.split("#")[0].strip()]
         with tempfile.TemporaryDirectory(dir=slot) as temp:
+            env.pop("PS2_VU_PREPARE", None)
+            if name == "prepare":  # the race starts only some of the programs
+                folder = Path(temp) / "programs"
+                folder.mkdir()
+                for file, memory in vectors.images(program):
+                    (folder / file).write_bytes(memory)
+                env["PS2_VU_PREPARE"] = str(folder)
             log = slot / f"warm-{name}.log"
             with log.open("wb") as stream:
                 together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
@@ -178,11 +186,14 @@ def warm(slot, command, compiler):
             raise RuntimeError(f"The game stopped early while preparing; see {log}")
         if "did not finish compiling" in text or "building failed" in text:
             raise RuntimeError(f"A vector program could not be compiled; see {log}")
-        programs += sum(int(n) for n in re.findall(r"\] (\d+) new vector programs compiled in ", text))
+        for places, made in re.findall(r"\] (\d+) new vector programs compiled in [\d.]+ s \((\d+) with", text):
+            asked += int(places)
+            programs += int(made)
     loaded = re.search(r"\] loaded (\d+) compiled vector programs from ", text)
     if not programs or not loaded or int(loaded[1]) != programs:
         raise RuntimeError(f"{programs} vector programs were compiled, but the next start loaded {loaded[1] if loaded else 'none'}")
-    print(f"{programs} vector programs ready", flush=True)
+    left = f"; {asked - programs} places left out, because the generator compiles no program there" if asked > programs else ""
+    print(f"{programs} vector programs ready{left}", flush=True)
 
 
 def starts(slot, command, compiler):
@@ -197,11 +208,11 @@ def starts(slot, command, compiler):
     return "stopped after 1 frames" in log.read_text(errors="replace")
 
 
-def warm_or_say(slot, command, compiler):
+def warm_or_say(slot, command, compiler, program, jobs=2):
     """A slow or busy computer may not finish the vector programs. The game compiles what is missing while it runs, so the setup goes on and says so.
     Only a game that does not start at all stops it. What was finished stays: a library gets its name when it is complete."""
     try:
-        warm(slot, command, compiler)
+        warm(slot, command, compiler, program, jobs)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         if not starts(slot, command, compiler):
             raise
@@ -244,7 +255,7 @@ def slot_for(base, elf):
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
     key.update(subprocess.check_output([compiler, "--version"]))
-    for name in ("build.py", "desktop.py", "disc.py", "entries.txt", "linux_tools.py", "translate.py", "vu0.py"):
+    for name in ("build.py", "desktop.py", "disc.py", "entries.txt", "linux_tools.py", "translate.py", "vectors.py", "vu0.py"):
         key.update((ROOT / "tools" / name).read_bytes())
     return base / key.hexdigest()[:20], compiler
 
@@ -290,7 +301,7 @@ def setup(args):
         raise RuntimeError("The game could not be built; the messages above say why")
     if (slot / "vu").exists():
         shutil.rmtree(slot / "vu")  # may hold a half-written library from an interrupted setup
-    warm_or_say(slot, runner_command(slot, program, image), compiler)
+    warm_or_say(slot, runner_command(slot, program, image), compiler, elf, args.jobs)
     if args.api != "software":
         warm_card(slot, runner_command(slot, program, image), compiler, args.api)
     files = [slot / RUNNER, slot / "game" / program, *(slot / "build").glob("*.dll"), *(slot / "vu").glob("*" + LIB)]
