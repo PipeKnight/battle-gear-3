@@ -13,9 +13,9 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PATCH = ROOT / "patches"
 BUNDLE = ROOT / "runtime.zip"
-REV = "ead305f033643cf9d3239cf90acc2fb676a5052e"
+REV = "66b45270e204a3ab83f134ead6c286b1915c12f9"
 ARCHIVE = f"ps2-native-recomp-{REV}.zip"
-SHA256 = "8a3ea4e755f5198c79b6cbf62a5bbc4cd74c70bbc7bb7ca0d7458945bd773648"
+SHA256 = "d3a9b0bcc96f413e6566984c31b86b27cacbbb9d8df3e768afd2bd2f97e8a99e"
 GPU = {
     "win32": ("windows-x86_64-gnu", "d471e3614733c1d4ddd61bfd19868356477d0d37bf531bf8c6cb64a7f579bd2a"),
     "linux": ("linux-x86_64", "95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a"),
