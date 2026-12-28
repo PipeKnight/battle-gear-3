@@ -246,6 +246,20 @@ the unpacked package and my disc:
   visible fault. The memory card stayed unchanged.
 - The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
 
+**Version 1.0.0**, checked on 28 December 2026 with the published files, before they were published:
+
+- The checksums of all six files match. Version, profile, icon, tools and runtime sources of the AppImage and the tarball are those of commit e8b79ce, and the EXE in the Easy Setup ZIP is the portable one.
+- Under Wine with Wine-Mono the finished EXE accepted the whole disc image, went past the check into the setup, and refused the discs of two other games and a file that is no disc.
+- In an empty home folder, without a usable graphics card, the setup finished in 768 seconds, prepared 22 vector programs and said that the processor will draw the picture. The game started with every choice of the
+  launcher's settings and without a sound driver. The way from power-on into a race gave the same 110 pictures as the reference.
+- Over a home folder that the published 0.1.3 had set up, the AppImage ran the setup once more and removed the old compiled game. The memory card, a changed `keys.ini` and a quick save made by 0.1.3 in a race stayed byte for
+  byte the same. An untouched `keys.ini` of 0.1.3 got the new keys. With that card 1.0.0 and 0.1.3 drew the same 105 pictures from power-on to "ghost data loaded"; with an empty card 73 of them differ.
+- In a window on a virtual screen with an NVIDIA RTX 4000 SFF Ada: the note that names F1, a race from the quick save of 0.1.3 with the new keys and, in the updated folder, with the player's own key, the F1 menu holding the race, and
+  Escape ending it. The pictures were looked at. The server was very busy, so the game ran at 10 to 16 pictures a second; this says nothing about its speed.
+- Full screen shows the whole picture under a window manager (openbox), started that way and switched with F11. On an X server without one the picture is cut off, as in all earlier versions.
+- One minute of a race started 580 sounds, at most 32 in a second. The engine sound that starts again many times a second, a fault found in the Tourist Trophy project, is not in this game.
+- Not tried: a whole setup on a real Windows PC, a Mac, a Steam Deck, AMD and Intel cards, real controllers.
+
 **Windows, under Wine only:** on 25 December 2026 the files inside the published 0.1.0 EXE set the game up from the disc on Linux with Wine, with
 the build tools that the EXE would download. The Windows Python and compiler finished the setup in under 12 minutes on four shared cores, with all 22 vector
 programs. The game then opened its window, showed the Taito logo, read the memory card, left it unchanged and ended after 1,500 frames. Started
