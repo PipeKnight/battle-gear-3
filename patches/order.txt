@@ -119,3 +119,4 @@ slow-seconds.patch
 driving-keys.patch
 start-hint.patch
 fullscreen-guard.patch
+vu0-sums.patch

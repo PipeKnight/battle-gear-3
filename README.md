@@ -114,6 +114,7 @@ saves private (`local/`).
 - That the game starts without a usable graphics card ([no-software-card.patch](patches/no-software-card.patch)) comes from the Enthusia Professional Racing project,
   the correction that its note goes away from the Wangan Midnight project.
 - Full screen on an X server without a window manager ([fullscreen-guard.patch](patches/fullscreen-guard.patch)) comes from the Enthusia Professional Racing project (0e98745).
+- The faster exact sums for VU0 ([vu0-sums.patch](patches/vu0-sums.patch)) come from the R: Racing Evolution project (b5b1ac7), in the form of the Kaido Battle 2 project.
 - The driving keys ([driving-keys.patch](patches/driving-keys.patch)) and the note at the start that names F1 ([start-hint.patch](patches/start-hint.patch)) come from the
   [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) project, the lines in the log about slow seconds
   ([slow-seconds.patch](patches/slow-seconds.patch)) from the Kaido Battle 2 project, and that the setup goes on without all vector programs from the The Fast and the Furious project.

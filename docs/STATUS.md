@@ -480,6 +480,20 @@ In this game it stands on the black screen before the Taito logo. Saved states a
 [fullscreen-guard.patch](../patches/fullscreen-guard.patch) from the Enthusia Professional Racing project (0e98745) draws full screen there as a borderless window of the screen's size. Its test `ps2fullscreentest` starts in full
 screen and as a window, switches three times each and compares the sizes that SDL and X report; it passes with and without a window manager (openbox). The controller tests pass as before. This is a test of the window, not of the game.
 
+**Faster exact sums for VU0** (for the version after 1.0.0): [vu0-sums.patch](../patches/vu0-sums.patch) adds four lanes at once with plain vector operations. Before, only AVX2 did so; other processors added lane by lane.
+The method comes from the R: Racing Evolution project (b5b1ac7), the form for this game and the test `tests/vu0_sums.py` from the Kaido Battle 2 project. Million processor cycles for a picture of the race start, software
+renderer without drawing, median of six runs of each on a busy server:
+
+| Processor type | Before | After | Difference in the six pairs |
+|---|---|---|---|
+| AVX2 | 102.3 | 101.3 | -5.5 to +1.0, within the noise |
+| SSE4.1 | 115.6 | 102.8 | -17.2 to -11.2 |
+| SSE2 | 122.6 | 108.1 | -16.0 to -11.0 |
+
+- Pictures, sound and memory card are the same as before, byte for byte: 24 pictures of a race start and 50 of the way that saves a name and a garage to an empty card, on all three types, and 45 of a whole quick race on SSE4.1.
+- Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
+- Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
+
 **Slow seconds in the log** (for 1.0.0): [slow-seconds.patch](../patches/slow-seconds.patch) from the Kaido Battle 2 project (b028623) writes a line for every second below 95 % of the speed, with the load of the processor and the
 waits for values from the graphics card. Seen with this game on a very busy server. The three patches cost no measurable time: 104 and 99 million processor cycles for a picture of a race on the NVIDIA card, 107 and 115 without them.
 
