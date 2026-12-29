@@ -9,18 +9,60 @@ import signal
 import subprocess
 import sys
 
-# Linux and macOS: a small program of its own process group stands between the setup and the part. It ends the whole group when the setup is gone.
-WATCH = """import os, signal, subprocess, sys
-parent, part = int(sys.argv[1]), subprocess.Popen(sys.argv[2:])
-while True:
-    try:
-        status = part.wait(0.5)
-        break
-    except subprocess.TimeoutExpired:
-        if os.getppid() != parent:
-            os.killpg(0, signal.SIGKILL)
-sys.exit(status if status >= 0 else 128 - status)"""
 _job = None
+
+
+def below(root):
+    """Every process that root started, directly or through others."""
+    if os.path.isdir("/proc/self"):
+        pairs = []
+        for entry in os.listdir("/proc"):
+            if entry.isdigit():
+                try:
+                    with open(f"/proc/{entry}/stat", "rb") as f:
+                        pairs.append((int(entry), int(f.read().rpartition(b")")[2].split()[1])))
+                except OSError:
+                    pass  # it has just ended
+    else:
+        ps = subprocess.Popen(["/bin/ps", "-A", "-o", "pid=,ppid="], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+        pairs = [tuple(map(int, line.split())) for line in ps.communicate()[0].splitlines()]
+        pairs = [pair for pair in pairs if pair[0] != ps.pid]
+    found, more = set(), {root}
+    while more := {pid for pid, parent in pairs if parent in more} - found:
+        found |= more
+    return found
+
+
+def end(root):
+    """End everything below root. Ninja gives each compiler a process group of its own, so ending one group is not enough. Stopped first,
+    or a program could start another one while the list is read."""
+    stopped = set()
+    while new := below(root) - stopped:
+        for pid in new:
+            try:
+                os.kill(pid, signal.SIGSTOP)
+            except OSError:
+                pass
+        stopped |= new
+    for pid in stopped:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+def watch(parent, command):
+    """Linux and macOS: this small program stands between the setup and the part, and ends the part when the setup is gone."""
+    part = subprocess.Popen(command)
+    while True:
+        try:
+            status = part.wait(0.5)
+            break
+        except subprocess.TimeoutExpired:
+            if os.getppid() != parent:
+                end(os.getpid())
+                sys.exit(1)
+    sys.exit(status if status >= 0 else 128 - status)
 
 
 def windows_job():
@@ -47,7 +89,7 @@ def started(command, **options):
         windows_job()
         part = subprocess.Popen(command, **options)
     else:
-        part = subprocess.Popen([sys.executable, "-I", "-S", "-B", "-c", WATCH, str(os.getpid()), *map(str, command)], start_new_session=True, **options)
+        part = subprocess.Popen([sys.executable, "-I", "-S", "-B", __file__, str(os.getpid()), *map(str, command)], start_new_session=True, **options)
     try:
         yield part
     finally:
@@ -55,7 +97,8 @@ def started(command, **options):
             if os.name == "nt":
                 part.kill()
             else:
-                os.killpg(part.pid, signal.SIGKILL)
+                end(part.pid)
+                part.kill()
         part.wait()
 
 
@@ -65,3 +108,9 @@ def run(command, timeout=None, **options):
         status = part.wait(timeout)
     if status:
         raise subprocess.CalledProcessError(status, command[0])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 2:
+        watch(int(sys.argv[1]), sys.argv[2:])
+    print(__doc__)

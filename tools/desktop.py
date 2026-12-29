@@ -3,7 +3,7 @@
 The first start (or --prepare) translates and compiles the game, then plays the start of a race unseen so that every vector program is
 compiled before the player needs it. Later starts verify the files and go straight to the game."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import hashlib
 import json
 import os
@@ -35,6 +35,7 @@ LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else "
 # From power-on without a memory card into a race against four rivals. The game asks whether to go on without one; the route answers.
 ROUTES = {"prepare": 6600}
 CLOCK = "1072915200"  # the time the route was recorded with, 1 January 2004
+QUIET = 5  # seconds without news before the setup reports the next step that is done
 RUNNER = "build/ps2run" + EXE
 
 
@@ -155,12 +156,51 @@ def environment(slot, compiler, api="auto"):
     return env
 
 
+def watch(command, env, stream, look, timeout=3600):
+    """together.run() that calls look() once a second while the program runs."""
+    with together.started(command, env=env, stdout=stream, stderr=subprocess.STDOUT) as part:
+        end = time.monotonic() + timeout
+        while part.poll() is None:
+            look()
+            try:
+                part.wait(1)
+            except subprocess.TimeoutExpired:
+                if time.monotonic() > end:
+                    raise
+    if part.returncode:
+        raise subprocess.CalledProcessError(part.returncode, command[0])
+
+
+def programs_made(vu, text, known):
+    """Vector programs finished so far: those of the finished libraries, which the log names, and those in the files compiled for the next one.
+    known keeps what was counted: each file is opened once only, because Windows cannot delete a file that somebody reads."""
+    made = sum(int(n) for n in re.findall(r" new vector programs compiled in [\d.]+ s \((\d+) with", text))
+    for file in vu.glob("work-*/src/vu1_*.o"):
+        try:
+            if file not in known:
+                known[file] = file.with_suffix(".cpp").read_text(errors="replace").count("(Vu0Regs &r, std::uint8_t *mem) {\n")
+            made += known[file]
+        except OSError:  # the library is finished and its folder just goes away
+            pass
+    return made
+
+
+def picture_reached(folder):
+    """How far an unseen race is: the number of the last picture that the game wrote. The ones before it are deleted."""
+    done = sorted((int(re.sub(r"\D", "", file.stem)), file) for file in folder.glob("*.ppm"))
+    for _, file in done[:-1]:  # the last one can still be open
+        with suppress(OSError):
+            file.unlink()
+    return done[-1][0] if done else 0
+
+
 def warm(slot, command, compiler, program, jobs=2):
     """Compile the vector programs. The software renderer draws only now and then, so no graphics card is needed."""
     (slot / "vu").mkdir(exist_ok=True)
     env = environment(slot, compiler, "software")
     env.update(PS2_TEST_DRAW_EVERY="1000", PS2_VU_LIVE_PRIORITY="normal", PS2_VU_LIVE_JOBS=str(jobs), PS2_VU_LIVE_CHUNK=str(16 * jobs))
-    asked = programs = 0
+    asked = programs = shown = total = reached = 0
+    known, news = {}, time.monotonic()
     for part, name, frames in ((0.75, "prepare", ROUTES["prepare"]), (0.98, "reload", 1)):
         progress(part, "Checking the vector programs" if name == "reload" else "Preparing the vector programs")
         presses = []
@@ -173,13 +213,28 @@ def warm(slot, command, compiler, program, jobs=2):
             if name == "prepare":  # the race starts only some of the programs
                 folder = Path(temp) / "programs"
                 folder.mkdir()
-                for file, memory in vectors.images(program):
+                for total, (file, memory) in enumerate(vectors.images(program), 1):
                     (folder / file).write_bytes(memory)
                 env["PS2_VU_PREPARE"] = str(folder)
             log = slot / f"warm-{name}.log"
+
+            def look():  # minutes pass here on a slow computer; without a sign of life they look like a hang
+                nonlocal shown, reached, news
+                if name not in ROUTES:
+                    return
+                made = max(shown, min(programs_made(slot / "vu", log.read_text(errors="replace"), known), total))  # a library is uncounted for a moment
+                picture = max(reached, picture_reached(Path(temp)))
+                if made > shown:
+                    text = f"Preparing the vector programs, {made} of {total}"
+                elif picture > reached and time.monotonic() - news >= QUIET:  # the race goes on when all programs are ready
+                    text = f"Playing the start of a race unseen, picture {picture} of {frames}"
+                else:
+                    return
+                shown, reached, news = made, picture, time.monotonic()
+                progress(0.75 + 0.11 * made / max(total, 1) + 0.11 * picture / frames, text)
             with log.open("wb") as stream:
-                together.run([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
-                              "--rtc", CLOCK, "--frames", str(frames), *presses], env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=3600)
+                watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt",
+                       "--rtc", CLOCK, "--frames", str(frames), *(["--frames-dir", temp, "--frame-every", "100"] if name in ROUTES else []), *presses], env, stream, look)
             missed = (Path(temp) / "misses.txt").exists()
         text = log.read_text(errors="replace")
         if missed or f"stopped after {frames} frames" not in text or "frame limit reached" not in text:
@@ -260,6 +315,27 @@ def slot_for(base, elf):
     return base / key.hexdigest()[:20], compiler
 
 
+def compiling(lines):
+    """The output of tools/build.py, with Ninja's count of its steps as progress: once for each hundredth, and every finished step after some seconds without news."""
+    shown, translated, news = 0.0, False, time.monotonic()
+    for line in lines:
+        step = re.match(r"\[([1-9]\d*)/(\d+)\] ", line)
+        if not step:
+            translated |= line.startswith("Reusing verified translation") or "unsupported instructions" in line
+            if not re.match(r"\[0/\d+\] ", line):
+                print(line, end="", flush=True)
+            continue
+        done, late = int(step[1]) / int(step[2]), time.monotonic() - news >= QUIET
+        if translated and (done >= shown + 0.01 or late):
+            shown = max(shown, done)
+            progress(0.05 + 0.68 * shown, f"Compiling the game, {step[1]} of {step[2]}")
+        elif late:
+            progress(0.04, f"Building the translator, {step[1]} of {step[2]}")
+        else:
+            continue
+        news = time.monotonic()
+
+
 def setup(args):
     base = args.setup_dir
     try:
@@ -288,14 +364,7 @@ def setup(args):
     with together.started([sys.executable, "-B", ROOT / "tools/build.py", "--disc", image, "--work", slot, "--downloads", base / "downloads",
                            "--jobs", str(args.jobs), "--simd", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
-        shown = 0.0
-        for line in build.stdout:
-            step = re.match(r"\[(\d+)/(\d+)\] ", line)
-            if not step:
-                print(line, end="", flush=True)
-            elif int(step[2]) > 80 and int(step[1]) / int(step[2]) >= shown + 0.01:  # the runner, not the small translator
-                shown = int(step[1]) / int(step[2])
-                progress(0.05 + 0.68 * shown, f"Compiling the game, {step[1]} of {step[2]}")
+        compiling(build.stdout)
         build.wait()  # its output ends a moment before it does; leaving the block then would end it by force
     if build.returncode:
         raise RuntimeError("The game could not be built; the messages above say why")

@@ -129,6 +129,59 @@ class Player(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, f"24 vector programs were compiled, but the next start loaded {loaded}"):
                         desktop.warm(Path(temp), command, "clang++", b"")
 
+    def test_the_setup_shows_how_many_vector_programs_are_done(self):
+        """A stand-in for the runner compiles two files, makes a library of them and goes on with the next one."""
+        runner = """if True:
+            import pathlib, shutil, sys, time
+            work = pathlib.Path(sys.argv[1]) / "vu/work-1/src"
+            if sys.argv[sys.argv.index("--frames") + 1] == "1":
+                print("[vu-live +0.0s] loaded 5 compiled vector programs from 2 files in vu")
+                print("[ee] stopped after 1 frames, 5 cycles: frame limit reached")
+                raise SystemExit
+            def make(name, programs):
+                (work / f"vu1_{name}.cpp").write_text("void vu1_x(Vu0Regs &r, std::uint8_t *mem) {\\n}\\n" * programs)
+                (work / f"vu1_{name}.o").write_text("")
+                time.sleep(2.2)
+            work.mkdir(parents=True)
+            make("000", 2)
+            make("001", 1)
+            shutil.rmtree(work.parent)
+            print("[vu-live +9.1s] 4 new vector programs compiled in 9.0 s (3 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in", flush=True)
+            work.mkdir(parents=True)
+            make("000", 2)
+            shutil.rmtree(work.parent)  # for a moment nothing says that these two are done
+            pictures = pathlib.Path(sys.argv[sys.argv.index("--frames-dir") + 1])
+            (pictures / "frame_00050.ppm").write_text("")
+            time.sleep(2.2)
+            print("[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in", flush=True)
+            for number in (100, 200, 6500):
+                (pictures / f"frame_{number:06d}.ppm").write_text("")
+                if number != 100:
+                    time.sleep(2.2)
+            print(f"[ee] stopped after {sys.argv[sys.argv.index('--frames') + 1]} frames, 5 cycles: frame limit reached")
+            """
+        images = [(f"0_{n:04X}.bin", b"") for n in range(6)]
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, mock.patch("vectors.images", return_value=images), mock.patch.object(desktop, "QUIET", 0):
+            desktop.warm(Path(temp), [sys.executable, "-c", runner, temp], "clang++", b"")
+        self.assertEqual(re.findall(r"progress ([\d.]+) Preparing the vector programs, (\d of \d)", said.getvalue()), [("0.79", "2 of 6"), ("0.81", "3 of 6"), ("0.84", "5 of 6")])
+        self.assertEqual(re.findall(r"progress ([\d.]+) Playing the start of a race unseen, picture (\d+ of \d+)", said.getvalue()), [("0.84", "50 of 6600"), ("0.84", "200 of 6600"), ("0.95", "6500 of 6600")])
+        self.assertIn("5 vector programs ready; 1 places left out", said.getvalue())
+
+    def test_the_setup_says_which_steps_of_the_compiler_are_done(self):
+        lines = ["[1/40] a\n", "[2/40] b\n", "900 units, 0 unsupported instructions\n", "[0/1] Re-running CMake...\n", "[1/1000] c\n", "[10/1000] d\n", "[11/1000] e\n", "[12/1000] f\n"]
+        clock = iter((0, 1, 7, 7, 8, 9, 9, 10, 15, 15))  # start; every step looks once and once more when it is reported
+        with contextlib.redirect_stdout(io.StringIO()) as said, mock.patch.object(desktop.time, "monotonic", lambda: next(clock)):
+            desktop.compiling(lines)
+        self.assertEqual(said.getvalue().splitlines(), ["progress 0.04 Building the translator, 2 of 40", "900 units, 0 unsupported instructions",
+                                                        "progress 0.06 Compiling the game, 10 of 1000", "progress 0.06 Compiling the game, 12 of 1000"])
+
+    def test_an_unseen_run_that_never_ends_is_stopped(self):
+        with tempfile.TemporaryDirectory() as temp, (Path(temp) / "log").open("wb") as log:
+            start = time.monotonic()
+            with self.assertRaises(subprocess.TimeoutExpired):
+                desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, log, lambda: None, timeout=1)
+            self.assertLess(time.monotonic() - start, 20)
+
     def test_every_tool_starts_with_the_portable_python(self):
         """The portable Python for Windows does not look for modules beside a script; -I does the same here.
         -S leaves out added packages, which players do not have. --help must work without them and without other programs."""
@@ -180,7 +233,7 @@ class Player(unittest.TestCase):
             self.assertIn(answer, out.getvalue())
 
     def test_no_part_of_the_setup_outlives_it(self):
-        part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);print('up',flush=True);time.sleep(60)"
+        part = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True);print('up',flush=True);time.sleep(60)"
         setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together;together.run([sys.executable,'-c',{part!r}])"
         with subprocess.Popen([sys.executable, "-c", setup], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
             self.assertEqual(process.stdout.readline().strip(), b"up")
