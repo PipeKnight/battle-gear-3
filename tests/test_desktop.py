@@ -244,6 +244,72 @@ class Player(unittest.TestCase):
         setup = f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\nwith together.started([sys.executable,'-c','raise SystemExit(5)']) as p: p.wait()\nsys.exit(p.returncode+2)"
         self.assertEqual(subprocess.run([sys.executable, "-c", setup]).returncode, 7)
 
+    def test_a_part_that_ends_by_the_broken_pipe_leaves_nothing_either(self):
+        part = ("import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True,stdout=subprocess.DEVNULL)\n"
+                "while True: print('line',flush=True);time.sleep(0.01)")  # as Ninja with a compiler of its own process group
+        setup = (f"import subprocess,sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import together\n"
+                 f"with together.started([sys.executable,'-c',{part!r}],stdout=subprocess.PIPE) as p:\n for line in p.stdout: print('up',flush=True)")
+        with subprocess.Popen([sys.executable, "-c", setup], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL) as process:
+            self.assertEqual(process.stdout.readline().strip(), b"up")
+            process.kill()
+            start = time.monotonic()
+            process.stderr.read()  # ends when the last program that holds the pipe is gone
+            self.assertLess(time.monotonic() - start, 20)
+
+    def test_a_second_start_is_refused_while_the_game_runs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            setup, data = Path(temp) / "setup", Path(temp)
+            code = (f"import sys;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nwith desktop.locked(pathlib.Path({str(setup)!r}),pathlib.Path({temp!r})):\n"
+                    f" with desktop.playing(pathlib.Path({temp!r}),None): print('up',flush=True);sys.stdin.read()")
+            with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as game:
+                self.assertEqual(game.stdout.readline().strip(), b"up")
+                start = time.monotonic()
+                with self.assertRaises(desktop.Running), desktop.locked(setup, data):
+                    pass
+                with self.assertRaises(desktop.Running), desktop.locked(Path(temp) / "other", data), desktop.playing(data, None):
+                    pass
+                self.assertLess(time.monotonic() - start, 10)
+                game.kill()  # a crash leaves both files behind, but no lock
+                game.wait()
+            self.assertTrue((data / "game.lock").exists())
+            with desktop.locked(setup, data), desktop.playing(data, data / desktop.CARD):
+                pass
+
+    def test_a_second_start_waits_for_a_setup(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+            code = (f"import sys,time;sys.path.insert(0,{str(ROOT / 'tools')!r});import desktop,pathlib\nwith desktop.locked(pathlib.Path({temp!r}),pathlib.Path({temp!r})):\n"
+                    " print('up',flush=True);time.sleep(4)")
+            with subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as other:
+                self.assertEqual(other.stdout.readline().strip(), b"up")
+                with desktop.locked(Path(temp), Path(temp)):
+                    pass
+            self.assertEqual(said.getvalue(), "Another start is still at work; waiting for it to end\n")
+
+    def test_a_game_without_its_start_program_still_counts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            data, card = Path(temp), Path(temp) / desktop.CARD
+            lock = Path(f"{card}.lock")
+            if os.name == "nt":  # as the runtime does
+                import ctypes
+                kernel = ctypes.WinDLL("kernel32")
+                kernel.CreateFileW.restype, kernel.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+                game = kernel.CreateFileW(str(lock), 0xC0000000, 0, None, 4, 0x04000080, None)
+                self.assertNotIn(game, (None, ctypes.c_void_p(-1).value))
+                close = lambda: kernel.CloseHandle(game)
+            else:
+                game = lock.open("w")
+                self.assertTrue(desktop.grab(game))
+                close = game.close
+            try:
+                with self.assertRaises(desktop.Running), desktop.playing(data, card):
+                    pass
+                with desktop.playing(data, None):  # such a start needs no card
+                    pass
+            finally:
+                close()
+            with desktop.playing(data, card):
+                pass
+
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
         windows = (ROOT / "packaging/Launcher.cs").read_text(encoding="utf-8")

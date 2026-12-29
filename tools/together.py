@@ -6,8 +6,10 @@ after a console was closed; Python copies it for the new program, and Windows an
 from contextlib import contextmanager
 import os
 import signal
+import stat
 import subprocess
 import sys
+import threading
 
 _job = None
 
@@ -51,9 +53,28 @@ def end(root):
             pass
 
 
+def pass_on(lines):
+    while data := os.read(lines, 65536):
+        try:
+            while data:
+                data = data[os.write(1, data):]
+        except OSError:
+            pass  # the setup is gone
+
+
 def watch(parent, command):
     """Linux and macOS: this small program stands between the setup and the part, and ends the part when the setup is gone."""
-    part = subprocess.Popen(command)
+    output, passing = {}, None
+    if stat.S_ISFIFO(os.fstat(1).st_mode):
+        # The setup reads the lines of the part. Once it is gone, the next line would end Ninja by a broken pipe before this program looks, and
+        # nobody would know the compilers that Ninja leaves. So the lines go through this program, which goes on reading them.
+        lines, ours = os.pipe()
+        output = {"stdout": ours, "stderr": ours if os.path.sameopenfile(1, 2) else None}
+        passing = threading.Thread(target=pass_on, args=(lines,), daemon=True)
+        passing.start()
+    part = subprocess.Popen(command, **output)
+    if output:
+        os.close(ours)
     while True:
         try:
             status = part.wait(0.5)
@@ -62,6 +83,8 @@ def watch(parent, command):
             if os.getppid() != parent:
                 end(os.getpid())
                 sys.exit(1)
+    if passing:
+        passing.join(5)
     sys.exit(status if status >= 0 else 128 - status)
 
 

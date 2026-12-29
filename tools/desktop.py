@@ -56,26 +56,68 @@ def digest(path):
     return value.hexdigest()
 
 
-@contextmanager
-def locked(folder):
-    """One setup at a time; a second start waits for the first."""
-    folder.mkdir(parents=True, exist_ok=True)
-    with (folder / "setup.lock").open("a+b") as handle:
+class Running(RuntimeError):
+    def __init__(self):
+        super().__init__("The game is already running. Close it before you start it again.")
+
+
+def grab(handle):
+    """Lock an open file; False if another program holds it. The system gives the lock back when that program ends, however it ends."""
+    try:
         if os.name == "nt":
             import msvcrt
-            deadline = time.monotonic() + 1800
-            while True:
-                try:
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-                    break
-                except OSError:
-                    if time.monotonic() > deadline:
-                        raise RuntimeError("Another setup is still running")
-                    time.sleep(0.5)
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
         else:
             import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX)
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+def held(path):
+    """Whether another program has locked this file."""
+    try:
+        with path.open("r+b") as handle:
+            return not grab(handle)
+    except FileNotFoundError:
+        return False
+    except PermissionError:  # Windows, for the file beside the memory card: the game shares it with nobody
+        return True
+
+
+@contextmanager
+def locked(folder, data):
+    """One setup at a time; a second start waits for the first, but not for a game."""
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "setup.lock").open("a+b") as handle:
+        start, said = time.monotonic(), False
+        while not grab(handle):
+            if held(data / "game.lock"):
+                raise Running
+            if not said and time.monotonic() - start > 2:
+                said = True
+                print("Another start is still at work; waiting for it to end", flush=True)
+            if os.name == "nt" and time.monotonic() - start > 1800:
+                raise RuntimeError("Another setup is still running")
+            time.sleep(0.5)
+        yield
+
+
+@contextmanager
+def playing(data, card):
+    """Marks this data folder as in use. A second game would get no memory card, so nothing played there could be saved.
+    The refusal and the look at the lock beside the card come from the TOCA Race Driver projects (8f30352)."""
+    with (data / "game.lock").open("a+b") as handle:
+        for _ in range(10):  # another start may just be looking
+            if grab(handle):
+                break
+            time.sleep(0.1)
+        else:
+            raise Running
+        if card and held(Path(f"{card}.lock")):  # a game whose start program was ended
+            raise Running
         yield
 
 
@@ -407,7 +449,7 @@ def play(args, slot, program, image, compiler):
         command += ["--frames", str(args.frames), "--no-record"]
     log = data / "logs" / (time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}.log")
     print(f"Session log: {log}", flush=True)
-    with log.open("wb") as stream:
+    with playing(data, None if args.no_card else data / CARD), log.open("wb") as stream:
         code = subprocess.run(command, env=env, cwd=data, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT).returncode
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
@@ -446,7 +488,7 @@ def main():
         return
     args.data_dir = args.data_dir.resolve()
     args.setup_dir = (args.setup_dir or args.data_dir / "cache/setup").resolve()
-    with locked(args.setup_dir):
+    with locked(args.setup_dir, args.data_dir):
         if args.direct:
             ready = setup(args)
         else:
@@ -463,5 +505,8 @@ if __name__ == "__main__":
         if "--prepare" in sys.argv:
             print(f"wrong-input game {error}", flush=True)
         sys.exit(f"{TITLE}: Error: {error}")
+    except Running as error:
+        print(f"{TITLE}: {error}", file=sys.stderr)
+        sys.exit(3)  # both start programs know this number
     except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
         sys.exit(f"{TITLE}: Error: {error}")
