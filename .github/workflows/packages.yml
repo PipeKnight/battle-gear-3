@@ -58,6 +58,9 @@ jobs:
           python-version: "3.12"
       - name: Test the disc reader and the player's options
         run: python -B -m unittest discover -s tests
+      - name: Check the input that the Windows program hands on
+        if: runner.os == 'Windows'
+        run: python -B tests/windows_launcher.py
       - name: Check the RecompLauncher profile
         if: runner.os == 'Linux'
         run: |
@@ -81,6 +84,7 @@ jobs:
         run: |
           python -B tools/backend.py local/backend
           python -B local/backend/scripts/test_vu0_codegen.py
+          python -B tests/vu0_sums.py local/backend
       - name: Build the packages and start their entry points
         run: python -B tools/package.py
       - name: Unpack the package
