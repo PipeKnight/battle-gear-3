@@ -520,6 +520,25 @@ renderer without drawing, median of six runs of each on a busy server:
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
 
+**Less work for the vector unit** (for the version after 1.0.1): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
+itself cleans up tiny numbers, so most of the checks around each result are no longer needed. Three are later MIT changes of ps2-native-recomp, two come from The Fast and the Furious and WRC 3. In
+[upstream-vu1-jump-flags.patch](../patches/upstream-vu1-jump-flags.patch) only the place is another one here, and its test case defines a helper that this version lacks. Million instructions a picture, whole game on one thread, software renderer
+without drawing:
+
+| Processor type | Race start by day | Start on the hill at night |
+|---|---|---|
+| AVX2 | 220.8 -> 213.7 (-3.2 %) | 199.0 -> 195.8 (-1.6 %) |
+| SSE4.1 | 227.5 -> 220.8 (-3.0 %) | 208.0 -> 204.8 (-1.5 %) |
+| SSE2 | 237.4 -> 226.0 (-4.8 %) | 213.5 -> 208.9 (-2.2 %) |
+
+- The vector programs alone need roughly 17 to 37 % less. That comes from samples on a busy server, which vary by several percent between two runs of the same build. No frame rate was measured.
+- Cycle counts are the same in all three short scenes, two rows of 90 pictures and five long drives, the sound is the same in the short scenes, and the three processor types draw identical pictures. No program was compiled during the five drives.
+- Nearly all pictures differ in single pixels. Compared with the exact interpreter they are closer than before: in the three short scenes 3,600 to 5,500 of the 286,720 pixels of a picture differ on average, before 11,700 to 17,700, and 4 to 12
+  differ clearly, before 12 to 43.
+- I looked at the eight pictures of all these runs that differ most from before: leaves, railings, edges, and nothing missing or in another place. In 90 pictures in a row, by day and at night, at most 102 pixels of a picture differ clearly, so no
+  layers flicker.
+- The package check now runs the backend's tests of the rounding and of the clean-up; they pass for all three processor types. The backend's test of the generator passes up to the part that needs Node, which was not run.
+
 **Shaders of unused scales with the old compiler** (for the version after 1.0.1): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1, and not tried on Windows yet.
 
 **All vector programs in the setup** (from 1.0.1): the setup plays one race and prepared the 22 vector programs that it starts. After such a setup I counted what the game still compiled while playing:
