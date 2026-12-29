@@ -520,7 +520,7 @@ renderer without drawing, median of six runs of each on a busy server:
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
 
-**Less work for the vector unit** (for the version after 1.0.1): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
+**Less work for the vector unit** (for the version after 1.0.2): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
 itself cleans up tiny numbers, so most of the checks around each result are no longer needed. Three are later MIT changes of ps2-native-recomp, two come from The Fast and the Furious and WRC 3. In
 [upstream-vu1-jump-flags.patch](../patches/upstream-vu1-jump-flags.patch) only the place is another one here, and its test case defines a helper that this version lacks. Million instructions a picture, whole game on one thread, software renderer
 without drawing:

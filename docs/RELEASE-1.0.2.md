@@ -1,4 +1,4 @@
-Draft, not released.
+## Battle Gear 3 v1.0.2
 
 ### Changes since 1.0.1
 
