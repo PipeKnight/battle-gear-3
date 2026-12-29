@@ -537,9 +537,23 @@ without drawing:
   differ clearly, before 12 to 43.
 - I looked at the eight pictures of all these runs that differ most from before: leaves, railings, edges, and nothing missing or in another place. In 90 pictures in a row, by day and at night, at most 102 pixels of a picture differ clearly, so no
   layers flicker.
+- Whole quick race of three laps drawn by the graphics card (Vulkan on Linux), 1.0.1 against this version: lap times, cycle counts and sound are the same. 70 of 75 pictures differ, clearly in 35 pixels on average and in 256 at most. I looked at
+  the three that differ most and saw no difference.
+- From power-on into the race, after a complete setup from an empty folder: cycle counts and sound are the same, and 34 of 110 pictures differ, clearly in 6 pixels on average and in 70 at most. `tests/quick-race.sha256` holds the new pictures.
+- Not tried on Windows or macOS yet.
 - The package check now runs the backend's tests of the rounding and of the clean-up; they pass for all three processor types. The backend's test of the generator passes up to the part that needs Node, which was not run.
 
-**Shaders of unused scales with the old compiler** (for the version after 1.0.1): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1, and not tried on Windows yet.
+**Shaders of unused scales with the old compiler** (for the version after 1.0.1): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
+
+I changed the scale in the F1 menu during a race, from 1x to 2x, 3x, 4x, 1x and 3x, once as usual and once with `PS2_PREWARM_STANDARD=0`, which leaves the other scales out in the same way. This was Vulkan on Linux, one run each:
+
+| | Other scales prepared at the start | Not prepared |
+|---|---|---|
+| First picture after | 25.2 s | 7.5 s |
+| First change to 2x, 3x, 4x | 0.5 to 0.8 s | 5.6 to 6.8 s each |
+| Back to 1x, again to 3x | 0.5 s | 0.5 s |
+
+The times of a change count from closing the menu. The game stands still for that long and then goes on; the pictures at every scale look right. FXC and Direct3D 12 themselves were not tried, so how long a change takes there is not known.
 
 **All vector programs in the setup** (from 1.0.1): the setup plays one race and prepared the 22 vector programs that it starts. After such a setup I counted what the game still compiled while playing:
 
