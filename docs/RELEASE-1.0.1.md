@@ -46,8 +46,11 @@ Main Race asks once for the Entry ID and Password printed in the game's manual.
 **I have not played this version by hand.** Test programs did all of this without a screen, on Linux unless it says otherwise:
 
 - **The start on Windows,** on a Windows 11 PC with a made-up program in place of the game: 1.0.0 hands on an input that Windows refuses, this version does not. **Nobody has yet tried the whole way from RecompLauncher into the game on a PC with this error.**
-- With a build from shortly before this version: the whole setup from an empty folder; two whole Quick Races, two time attacks and a Main Race against a rival with the same pictures as before; and the start of a race in full screen.
-- With 1.0.0, in the game's window on an NVIDIA card and with real key presses: accelerating, steering, braking, handbrake and view in a race, and moving, choosing and going back in the menus. The gear keys follow the game's own controller page; my test races had an automatic gearbox.
+- **The update** from 1.0.0, with the finished files: memory card, changed keys, settings and a quick save made by 1.0.0 stay as they were. The game loads that quick save and reads the car and the ghost from the card.
+- **The setup** from an empty folder and a start with every choice that RecompLauncher offers, with the finished files. A test program ran the launcher's commands.
+- **In the game's window** on an NVIDIA card, with real key presses: accelerating, steering, braking and changing the view in a race, the F1 menu, ending the race with Escape, and full screen. The handbrake was pressed with 1.0.0 only. The gear keys follow the game's own controller page; my test races had an automatic gearbox.
+- **The Windows program** under Wine: it accepts my disc and refuses two other games and a file without a disc.
+- With a build from shortly before this version: two whole Quick Races, two time attacks and a Main Race against a rival, with the same pictures as before.
 - With 1.0.0, an untouched key file of 0.1.3 was replaced by the new keys. The controller test passes in every layout, also with the community's list.
 - With 1.0.0 and without a usable graphics card the game started, showed the note for 12 seconds and drew about 5 pictures a second by my estimate for two slow cores.
 - With 0.1.3 and older builds: the whole setup ran on a Linux server with only the programs that SteamOS has. A test program finished a beginner race, a downhill time attack, a downhill Quick Race and a Main Race against a rival; the car, the best time and its ghost were still there after a restart. It also drove the start of all six Quick Race courses in both directions, and no part of the game's code was missing.
