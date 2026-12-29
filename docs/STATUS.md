@@ -246,6 +246,17 @@ the unpacked package and my disc:
   visible fault. The memory card stayed unchanged.
 - The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
 
+**Version 1.0.1**, checked on 29 December 2026 with the finished files, before they were published:
+
+- The files hold what the commit holds. Against 1.0.0 only the tools, the version and the runtime sources of the four corrections differ.
+- In an empty home folder, without a usable graphics card, the setup and a start with every choice of the launcher took 714 seconds, with 96 vector programs ready. 110 pictures from power-on into a race match the reference.
+- A folder that 1.0.0 had set up, with the card of a finished time attack, changed keys, a settings file and a quick save of 1.0.0, was updated in 595 seconds. All of these files stayed byte for byte the same and the old build was removed. With that card 1.0.1
+  and 1.0.0 drew the same 105 pictures from power-on to "ghost data loaded"; with an empty card 73 of them differ.
+- In the window, on an NVIDIA card with real key presses: the quick save of 1.0.0 loaded in both folders; accelerating, steering, braking, the view, the F1 menu and the end of the race by Escape worked, a changed key accelerated, and a second start filled the screen. The server
+  was busy and drew 13 to 25 pictures a second, so this says nothing about speed.
+- The finished EXE: under Wine it accepts the disc and refuses two other games and a file without a disc. On a Windows 11 PC, with a made-up disc and program, it hands on a usable input where the published EXE of 1.0.0 gives errors 6 and 50.
+- GitHub's machines passed the package check on all three systems, and on Linux and macOS the arithmetic test of `vu0-sums.patch`.
+
 **Version 1.0.0**, checked on 28 December 2026 with the published files, before they were published:
 
 - The checksums of all six files match. Version, profile, icon, tools and runtime sources of the AppImage and the tarball are those of commit e8b79ce, and the EXE in the Easy Setup ZIP is the portable one.
@@ -508,6 +519,8 @@ renderer without drawing, median of six runs of each on a busy server:
 - Pictures, sound and memory card are the same as before, byte for byte: 24 pictures of a race start and 50 of the way that saves a name and a garage to an empty card, on all three types, and 45 of a whole quick race on SSE4.1.
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
+
+**Shaders of unused scales with the old compiler** (for the version after 1.0.1): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1, and not tried on Windows yet.
 
 **All vector programs in the setup** (from 1.0.1): the setup plays one race and prepared the 22 vector programs that it starts. After such a setup I counted what the game still compiled while playing:
 
