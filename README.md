@@ -4,7 +4,7 @@ An independent port of *Battle Gear 3* (バトルギア3, Taito, 2003) for PlayS
 computer from your own disc and runs it in a window. It works with the Japanese disc `SLPM-65434`, version 1.02, only.
 The game's menus are mostly in Japanese; Circle confirms.
 
-**The current version is [1.0.0](https://github.com/PipeKnight/battle-gear-3/releases/tag/v1.0.0) of 28 December 2026.** On Linux a test program has driven a
+**The current version is [1.0.1](https://github.com/PipeKnight/battle-gear-3/releases/tag/v1.0.1). It fixes an error at the start on Windows.** On Linux a test program has driven a
 beginner race, a downhill time attack whose record survived a restart, a Quick Race downhill and one Main Race against a rival.
 Nobody has played it by hand. On Windows and macOS only a test without the game has run here; two players report that 0.1.3 works, one on Windows and one on SteamOS. See [status](docs/STATUS.md) for what has been
 observed and [open checks](docs/ACCEPTANCE.md) for what is missing.
@@ -14,7 +14,7 @@ printed in the game's manual.
 
 ## Download
 
-The files are on the page of [version 1.0.0](https://github.com/PipeKnight/battle-gear-3/releases/tag/v1.0.0); all versions are on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
+The files are on the page of [version 1.0.1](https://github.com/PipeKnight/battle-gear-3/releases/tag/v1.0.1); all versions are on the [releases page](https://github.com/PipeKnight/battle-gear-3/releases).
 
 | System | File | Needed first |
 | --- | --- | --- |
@@ -115,6 +115,7 @@ saves private (`local/`).
   the correction that its note goes away from the Wangan Midnight project.
 - Full screen on an X server without a window manager ([fullscreen-guard.patch](patches/fullscreen-guard.patch)) comes from the Enthusia Professional Racing project (0e98745).
 - The faster exact sums for VU0 ([vu0-sums.patch](patches/vu0-sums.patch)) come from the R: Racing Evolution project (b5b1ac7), in the form of the Kaido Battle 2 project.
+- The empty input for the programs that the Windows program and the tools start, with its tests ([windows_launcher.py](tests/windows_launcher.py)), comes from the Kaido Battle 2 project (4139e38, 1a6b027).
 - Finding all vector programs in the boot program ([tools/vectors.py](tools/vectors.py)) comes from the Kaido Battle 2 project (3607b8b), and preparing them ([vu1-prepare-programs.patch](patches/vu1-prepare-programs.patch)) from the The Fast and the Furious project (33c9440). The method is the one of the TOCA Race Driver ports.
 - The driving keys ([driving-keys.patch](patches/driving-keys.patch)) and the note at the start that names F1 ([start-hint.patch](patches/start-hint.patch)) come from the
   [WRC: Rally Evolved](https://github.com/PipeKnight/wrc-rally-evolved) project, the lines in the log about slow seconds

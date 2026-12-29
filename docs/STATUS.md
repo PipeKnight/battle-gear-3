@@ -277,6 +277,19 @@ On 26 December 2026 the player who had reported the refusal wrote in the issue, 
 EXE had this fault, so this is the first sign that the disc check, the setup and the game work on a real Windows PC. The player did not say which graphics card was used or which parts of the game were played.
 No such setup was watched or measured by the project itself.
 
+**The game did not start on Windows: "[WinError 50] The request is not supported"** (from 1.0.1): the fault came with 1.0.0. RecompLauncher starts the finished game with `--direct`. The EXE then closes its own empty console, but the number
+of that console's input stayed behind and went on to Python. Python copies the input for every program whose output it redirects, and Windows refuses a number that no longer belongs to an input. Players reported it for two of my other
+ports, not for this one. Now the EXE hands on an empty input, and every start in the tools names one as well. The correction comes from the Kaido Battle 2 project (4139e38, 1a6b027). On a Windows 11 PC, on 29 December 2026, without game data:
+
+| How the EXE is started | Input that Python gets from the EXE of 1.0.0 | Now |
+|---|---|---|
+| Start of the game, nothing redirected, a console of its own | cannot be copied, error 50 | usable |
+| Setup, nothing redirected, a console of its own | usable | usable |
+| Start of the game or setup, with an input number that belongs to nothing | cannot be copied, error 6 | usable |
+
+The five kinds of start in the tools (version of the compiler, choice of the processor, translation, parts of the setup, the game) all fail with error 50 in the tools of 1.0.0 when the input is such a number, and all work now. Both tests run
+with every build of the packages. RecompLauncher itself did not start the game on Windows in any of these tests.
+
 **Started by RecompLauncher on Windows** (for 1.0.0): RecompLauncher does not hide the console of a game that it starts, and the EXE is a console program, so an empty console window stood beside the game for as long as it
 ran. With `--direct` and a console that nobody else uses, the EXE now lets go of it and passes messages and exit code on. The change comes from the [Wangan Midnight](https://github.com/PipeKnight/wangan-midnight) project
 (ea6e309). Checked on Windows 11 with made-up programs in place of the launcher, Python and the game: with the old EXE the window stood there in 176 of 199 looks, with the new one only for the first 0.3 seconds or so. A start
@@ -476,13 +489,13 @@ menus on 27 December 2026:
 **A note that names F1** (for 1.0.0): in full screen nothing said how to leave the game. [start-hint.patch](../patches/start-hint.patch) (19a9c44 there) shows "F1: menu and quit" for five seconds after the first 50 pictures.
 In this game it stands on the black screen before the Taito logo. Saved states and recorded pictures do not contain it.
 
-**Full screen without a window manager** (for the version after 1.0.0): on an X server that runs no window manager, SDL kept the window at its old size and the picture was cut off, in every version so far.
+**Full screen without a window manager** (from 1.0.1): on an X server that runs no window manager, SDL kept the window at its old size and the picture was cut off, in every version so far.
 [fullscreen-guard.patch](../patches/fullscreen-guard.patch) from the Enthusia Professional Racing project (0e98745) draws full screen there as a borderless window of the screen's size. Its test `ps2fullscreentest` starts in full
 screen and as a window, switches three times each and compares the sizes that SDL and X report; it passes with and without a window manager (openbox). The controller tests pass as before. This is a test of the window, not of the game.
 The game itself was also looked at, at the start of a race on virtual screens: the whole picture is there in full screen at 1600x900 with and without a window manager, and at 1280x800 without one (not looked at with one).
 Version 1.0.0 at 1600x900 without a window manager cuts it off at the right and the bottom.
 
-**Faster exact sums for VU0** (for the version after 1.0.0): [vu0-sums.patch](../patches/vu0-sums.patch) adds four lanes at once with plain vector operations. Before, only AVX2 did so; other processors added lane by lane.
+**Faster exact sums for VU0** (from 1.0.1): [vu0-sums.patch](../patches/vu0-sums.patch) adds four lanes at once with plain vector operations. Before, only AVX2 did so; other processors added lane by lane.
 The method comes from the R: Racing Evolution project (b5b1ac7), the form for this game and the test `tests/vu0_sums.py` from the Kaido Battle 2 project. Million processor cycles for a picture of the race start, software
 renderer without drawing, median of six runs of each on a busy server:
 
@@ -496,7 +509,7 @@ renderer without drawing, median of six runs of each on a busy server:
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
 
-**All vector programs in the setup** (for the version after 1.0.0): the setup plays one race and prepared the 22 vector programs that it starts. After such a setup I counted what the game still compiled while playing:
+**All vector programs in the setup** (from 1.0.1): the setup plays one race and prepared the 22 vector programs that it starts. After such a setup I counted what the game still compiled while playing:
 
 | Drive | 1.0.0 | Now |
 |---|---|---|
