@@ -545,7 +545,7 @@ without drawing:
 
 **Shaders of unused scales with the old compiler** (for the version after 1.0.1): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
 
-I changed the scale in the F1 menu during a race, from 1x to 2x, 3x, 4x, 1x and 3x, once as usual and once with `PS2_PREWARM_STANDARD=0`, which leaves the other scales out in the same way. This was Vulkan on Linux, one run each:
+I changed the scale in the F1 menu during a race, from 1x to 2x, 3x, 4x, 1x and 3x, once as usual and once with `PS2_PREWARM_STANDARD=0`, which leaves the other scales out in the same way. This was Vulkan on Linux, one run each on a busy server, where the game drew only about 13 pictures a second in both runs:
 
 | | Other scales prepared at the start | Not prepared |
 |---|---|---|
