@@ -11,6 +11,6 @@ the launcher and without a real screen. The launcher itself has not been tried.
 | Straight to Game | `start.opens` | From 1.0.0. After the setup, the start command opens the game and no window of ours: seen on Linux in the list of windows. On Windows 11, tried with made-up programs in place of the launcher, Python and the game, a console window flashes for about 0.3 seconds. Not tried on a Mac. |
 | Settings in the launcher | `settings` | The game started with every choice: display mode, internal resolution, controller layout. That a choice looks right on a screen is untested. |
 | Save backups | `saves` | The game puts its memory card and `keys.ini` exactly where the profile says. A restored backup is untested; the card itself keeps car, best time and ghost after a restart. |
-| Setup step | `prepare` | It builds the game from the disc without a window, prints rising progress and ends with code 0. A second start uses the finished build. |
+| Setup step | `prepare` | It builds the game from the disc without a window, prints rising progress and ends with code 0. A second start uses the finished build. While the game runs, it ends with code 3 and says so. |
 | Checks the player's copy | `inputs.check` | The profile names the serial `SLPM-65434` and the file `BG3ZPACK.ARC`. The setup refuses a wrong file with a `wrong-input game` line, and a changed boot program with a reason. |
 | Mods | - | Not claimed. The game has no mod support. |

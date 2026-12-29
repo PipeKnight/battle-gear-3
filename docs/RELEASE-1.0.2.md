@@ -2,6 +2,9 @@
 
 - **Windows:** if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first switch to each other scale then makes the game stand still for some seconds or longer; after that, switching is quick. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
 - **Less work for the processor:** the game's vector programs need fewer instructions, 1.5 to 5 % for the whole game. They also round as the console does, so single pixels differ from 1.0.1.
+- **Setup:** it now shows how far it is in its long steps. Before, one line could stand still for minutes and look like a hang.
+- **Second start:** if the game is already running, the port now says so. Before, the second start waited without a word.
+- **Interrupted setup:** on Linux and macOS no compiler stays behind when the setup is closed by force.
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the ISO at hand. Your memory card, keys, settings and quick saves stay.
 
@@ -45,6 +48,8 @@ Main Race asks once for the Entry ID and Password printed in the game's manual.
 - **A whole Quick Race** of three laps on an NVIDIA card: the same lap times and sound data as 1.0.1. I compared the three pictures that differ most and saw no difference.
 - **Changing the scale while driving,** in the F1 menu, from 1x to 4x and back. The pictures look right at every scale. With the other scales left out at the start, as FXC now does it, the first switch to each of them took about 6 seconds on a busy server and later ones half a second. That was Vulkan on Linux. **The FXC compiler itself was not tried.**
 - **The vector programs** also in a second Quick Race on the hill, two time attacks and a Main Race against a rival, without the graphics card: the game timing is the same as before.
+- **The new setup lines:** in a complete setup with two compile jobs on a busy server, without a graphics card, the longest time without news was 29 seconds. Closed by force at two steps, it left nothing running, and the next setup finished. On macOS I have not tried that.
+- **A second start** while the real game was running, on Linux: refused at once, and the first game went on. On Windows 11 only the locks were tested, with small programs in place of the game.
 - With 1.0.1, the finished files: the update from 1.0.0 kept the memory card, changed keys, settings and a quick save, and a start worked with every choice that RecompLauncher offers. A test program ran the launcher's commands.
 - With 1.0.1, in the game's window on an NVIDIA card and with real key presses: accelerating, steering, braking and changing the view in a race, the F1 menu, ending the race with Escape, and full screen. The handbrake was pressed with 1.0.0 only. The gear keys follow the game's own controller page; my test races had an automatic gearbox.
 - With 1.0.1, the Windows program: under Wine it accepts my disc and refuses two other games and a file without a disc. On a Windows 11 PC, with a made-up program in place of the game, it no longer hands on the input that Windows refused in 1.0.0. **Nobody has yet tried the whole way from RecompLauncher into the game on a PC with that error.**

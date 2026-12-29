@@ -543,6 +543,17 @@ without drawing:
 - Not tried on Windows or macOS yet.
 - The package check now runs the backend's tests of the rounding and of the clean-up; they pass for all three processor types. The backend's test of the generator passes up to the part that needs Node, which was not run.
 
+**Setup that keeps talking, second start, closed setup** (for version 1.0.2, not released yet):
+
+- The setup showed one fixed line while it compiled the vector programs and played the race unseen, and another one while it built the translator. It now counts the programs and the pictures of the race (after Initial D Special Stage, 7733ea5) and
+  reports every finished step of the compiler after five seconds without news (after R: Racing Evolution). A complete setup from an empty folder with two compile jobs on a busy server took 888 seconds; the longest time without news was 29 seconds,
+  and the progress never went back. That was without a graphics card, so the step that prepares the card was hardly tested; it still shows one line.
+- A second start while the game runs waited without a word, on Windows for up to 30 minutes, because the start program holds the lock of the setup during the game. It now ends at once with "The game is already running" and code 3, also with
+  `--prepare`. A second start during a setup still waits and says so. Tried with the real game on Linux: three kinds of second start were refused within half a second, the first game went on to its end, and the next start worked. The locks were also
+  tested on Windows 11, with small programs in place of the game. The refusal comes from the TOCA Race Driver projects (8f30352). I have not seen the message windows of the start programs.
+- When the setup is ended by force, its compilers end too ([tools/together.py](../tools/together.py) from the WRC project, e7a758f; Ninja gives each compiler a process group of its own). Ended while it compiled and while it prepared the vector
+  programs, on Linux: nothing was left after half a second, and the next setup finished. On Windows, ending only the EXE is not covered; the setup behind it can go on.
+
 **Shaders of unused scales with the old compiler** (for version 1.0.2, not released yet): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
 
 I changed the scale in the F1 menu during a race, from 1x to 2x, 3x, 4x, 1x and 3x, once as usual and once with `PS2_PREWARM_STANDARD=0`, which leaves the other scales out in the same way. This was Vulkan on Linux, one run each on a busy server, where the game drew only about 13 pictures a second in both runs:
