@@ -557,7 +557,7 @@ without drawing:
 
 **Windows: everything ends with the EXE** (for the version after 1.0.2): whoever ended only the EXE, for example in the Task Manager, left the installer, the setup or the game running unseen, and the next start waited for the setup or was refused because of
 the game. The EXE now ties everything it starts to itself (`TieTogether` in [Launcher.cs](../packaging/Launcher.cs), from my port of the first WRC, 1c14f6d). `tests/windows_launcher.py` ends the EXE while a made-up installer, setup and game run. On a
-Windows 11 PC, 1 of 1, 2 of 2 and 2 of 2 programs went on with the former start program, and none with the new one. The real setup and the real game were not tried on Windows. A game that is ended in this way gets no time to finish a save.
+Windows 11 PC, 1 of 1, 2 of 2 and 2 of 2 programs went on with the former start program, and none with the new one; the same test passes on GitHub's Windows machine. The real setup and the real game were not tried on Windows. A game that is ended in this way gets no time to finish a save.
 
 **Setup that keeps talking, second start, closed setup** (for version 1.0.2, not released yet):
 
