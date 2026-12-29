@@ -44,20 +44,21 @@ Main Race asks once for the Entry ID and Password printed in the game's manual.
 
 **I have not played this version by hand.** Test programs did all of this without a screen, on Linux unless it says otherwise:
 
-- **The setup** from an empty folder with the sources of this version, and the way from power-on into a race. The game timing and the sound data are the same as in 1.0.1, and only single pixels of the picture differ.
+- **The update** from 1.0.1, with the finished files: memory card, changed keys, settings and a quick save made by 1.0.1 stay as they were. The game loads that quick save and reads the car and the ghost from the card.
+- **The setup** from an empty folder and a start with every choice that RecompLauncher offers, with the finished files. A test program ran the launcher's commands.
+- **In the game's window** on an NVIDIA card, with the finished files and real key presses: accelerating, steering, braking and changing the view in a race, the F1 menu, ending the race with Escape, and full screen. The handbrake was pressed with 1.0.0 only. The gear keys follow the game's own controller page; my test races had an automatic gearbox.
+- **The Windows program:** under Wine it accepts my disc and refuses two other games and a file without a disc. On a Windows 11 PC, with a made-up program in place of the game, it does not hand on the input that Windows refused in 1.0.0. **Nobody has yet tried the whole way from RecompLauncher into the game on a PC with that error.**
+- **The way from power-on into a race:** the game timing and the sound data are the same as in 1.0.1, and only single pixels of the picture differ.
 - **A whole Quick Race** of three laps on an NVIDIA card: the same lap times and sound data as 1.0.1. I compared the three pictures that differ most and saw no difference.
 - **Changing the scale while driving,** in the F1 menu, from 1x to 4x and back. The pictures look right at every scale. With the other scales left out at the start, as FXC now does it, the first switch to each of them took about 6 seconds on a busy server and later ones half a second. That was Vulkan on Linux. **The FXC compiler itself was not tried.**
 - **The vector programs** also in a second Quick Race on the hill, two time attacks and a Main Race against a rival, without the graphics card: the game timing is the same as before.
 - **The new setup lines:** in a complete setup with two compile jobs on a busy server, without a graphics card, the longest time without news was 29 seconds. Closed by force at two steps, it left nothing running, and the next setup finished. On macOS I have not tried that.
 - **A second start** while the real game was running, on Linux: refused at once, and the first game went on. On Windows 11 only the locks were tested, with small programs in place of the game.
-- With 1.0.1, the finished files: the update from 1.0.0 kept the memory card, changed keys, settings and a quick save, and a start worked with every choice that RecompLauncher offers. A test program ran the launcher's commands.
-- With 1.0.1, in the game's window on an NVIDIA card and with real key presses: accelerating, steering, braking and changing the view in a race, the F1 menu, ending the race with Escape, and full screen. The handbrake was pressed with 1.0.0 only. The gear keys follow the game's own controller page; my test races had an automatic gearbox.
-- With 1.0.1, the Windows program: under Wine it accepts my disc and refuses two other games and a file without a disc. On a Windows 11 PC, with a made-up program in place of the game, it no longer hands on the input that Windows refused in 1.0.0. **Nobody has yet tried the whole way from RecompLauncher into the game on a PC with that error.**
 - With 1.0.0, an untouched key file of 0.1.3 was replaced by the new keys. The controller test passes in every layout, also with the community's list.
 - With 1.0.0 and without a usable graphics card the game started, showed the note for 12 seconds and drew about 5 pictures a second by my estimate for two slow cores.
 - With 0.1.3 and older builds: the whole setup ran on a Linux server with only the programs that SteamOS has. A test program finished a beginner race, a downhill time attack, a downhill Quick Race and a Main Race against a rival; the car, the best time and its ghost were still there after a restart. It also drove the start of all six Quick Race courses in both directions, and no part of the game's code was missing.
 
-One player wrote that 0.1.3 works on Windows after the corrected disc check, and another that it works great on SteamOS with Radeon graphics.
+The packages for all three systems are built and checked on GitHub's machines without game data. One player wrote that 0.1.3 works on Windows after the corrected disc check, and another that it works great on SteamOS with Radeon graphics.
 
 ### Known limits
 

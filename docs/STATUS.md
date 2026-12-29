@@ -246,6 +246,18 @@ the unpacked package and my disc:
   visible fault. The memory card stayed unchanged.
 - The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
 
+**Version 1.0.2**, checked on 29 December 2026 with the finished files of db4a81a; not released yet:
+
+- All six checksums match. The files hold what the commit holds. Against 1.0.1 only the start scripts, two tools, the version and the runtime sources of the six changed or new patches differ. The Mac app was compared from the ZIP; the DMG was not
+  opened, and neither was started on a Mac outside GitHub's machine.
+- In an empty home folder, without a usable graphics card, the setup and a start with every choice of the launcher took 724 seconds, with 96 vector programs ready. 110 pictures from power-on into a race match the renewed reference.
+- A folder that 1.0.1 had set up, with the card of a finished time attack, changed keys, a settings file and a quick save of 1.0.1, was updated in 571 seconds. All of these files stayed byte for byte the same and the old build was removed. With that card
+  1.0.2 and 1.0.1 drew the same 105 pictures from power-on to "ghost data loaded", with no clearly different pixel; with an empty card 65 of them look different.
+- In the window, on an NVIDIA card with real key presses: the quick save of 1.0.1 loaded in both folders; accelerating, steering, braking, the view, the F1 menu and the end of the race by Escape worked, a changed key accelerated, and a second start filled
+  the screen. The server was busy and drew 7 to 16 pictures a second, so this says nothing about speed.
+- The finished EXE: under Wine it accepts the disc and refuses two other games and a file without a disc. On a Windows 11 PC, with a made-up disc and program, it hands on a usable input.
+- GitHub's machines passed the package check on all three systems.
+
 **Version 1.0.1**, checked on 29 December 2026 with the finished files, before they were published:
 
 - The files hold what the commit holds. Against 1.0.0 only the tools, the version and the runtime sources of the four corrections differ.
