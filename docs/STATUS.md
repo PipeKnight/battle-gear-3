@@ -555,6 +555,10 @@ without drawing:
 - Not tried on Windows or macOS yet.
 - The package check now runs the backend's tests of the rounding and of the clean-up; they pass for all three processor types. The backend's test of the generator passes up to the part that needs Node, which was not run.
 
+**Windows: everything ends with the EXE** (for the version after 1.0.2): whoever ended only the EXE, for example in the Task Manager, left the installer, the setup or the game running unseen, and the next start waited for the setup or was refused because of
+the game. The EXE now ties everything it starts to itself (`TieTogether` in [Launcher.cs](../packaging/Launcher.cs), from my port of the first WRC, 1c14f6d). `tests/windows_launcher.py` ends the EXE while a made-up installer, setup and game run. On a
+Windows 11 PC, 1 of 1, 2 of 2 and 2 of 2 programs went on with the former start program, and none with the new one. The real setup and the real game were not tried on Windows. A game that is ended in this way gets no time to finish a save.
+
 **Setup that keeps talking, second start, closed setup** (for version 1.0.2, not released yet):
 
 - The setup showed one fixed line while it compiled the vector programs and played the race unseen, and another one while it built the translator. It now counts the programs and the pictures of the race (after Initial D Special Stage, 7733ea5) and
