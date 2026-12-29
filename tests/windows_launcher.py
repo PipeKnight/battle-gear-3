@@ -30,8 +30,8 @@ class Report {
             bool second = args.Length == 1 && args[0] == "second", editor = Environment.GetEnvironmentVariable("HOLD_EDITOR") != null;
             if (!second) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "second") {UseShellExecute = editor});
             File.WriteAllText(hold + (second ? ".2" : ".1"), System.Diagnostics.Process.GetCurrentProcess().Id + "\\n");
-            for (int i = 0; editor && !second && i < 200; i++) {  // the game ends by itself, the editor goes on
-                if (File.Exists(hold + ".2")) return;
+            for (int i = 0; editor && !second && i < 1200; i++) {  // the game ends by itself as soon as the test watches both; the editor goes on
+                if (File.Exists(hold + ".watched")) return;
                 System.Threading.Thread.Sleep(50);
             }
             System.Threading.Thread.Sleep(60000);
@@ -45,8 +45,8 @@ class Report {
 
 
 def closed(launcher, temp, mode, variable, count, editor=False):
-    """End only the program itself while COUNT others work for it, or let the game end by itself while an editor is open. Returns how many of them are
-    still there five seconds later."""
+    """End only the program itself while COUNT others work for it, or let the game end by itself while an editor is open. Returns which of them,
+    1 or 2, are still there five seconds later; 2 is the editor."""
     kernel = ctypes.WinDLL("kernel32")
     kernel.OpenProcess.restype, kernel.WaitForSingleObject.argtypes, kernel.TerminateProcess.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_uint], [ctypes.c_void_p, ctypes.c_uint]
     report = temp / f"hold-{mode[2:]}-{variable}-{editor}"
@@ -58,18 +58,25 @@ def closed(launcher, temp, mode, variable, count, editor=False):
             file = Path(f"{report}.{n}")
             if n not in others and file.is_file() and file.read_text().endswith("\n"):
                 others[n] = kernel.OpenProcess(0x100001, False, int(file.read_text()))  # to wait for it and to end it
+                if not others[n]:
+                    raise SystemExit(f"{mode}, {variable}: program {n} ended too early")
         if len(others) < count and (time.monotonic() > end or program.poll() is not None and not editor):
             program.kill()
             raise SystemExit(f"{mode}, {variable}: only {len(others)} of {count} programs were started")
         time.sleep(0.1)
-    if not editor:
+    if editor:
+        Path(f"{report}.watched").touch()
+    else:
         program.kill()
     program.wait(60)
-    left, end = 0, time.monotonic() + 5
-    for other in others.values():
-        if kernel.WaitForSingleObject(other, max(0, int(1000 * (end - time.monotonic())))):
-            left += 1
+    left, end = [], time.monotonic() + 5
+    for n, other in sorted(others.items()):
+        state = kernel.WaitForSingleObject(other, max(0, int(1000 * (end - time.monotonic()))))
+        if state == 0x102:  # WAIT_TIMEOUT: it still runs
+            left.append(n)
             kernel.TerminateProcess(other, 1)
+        elif state:
+            raise SystemExit(f"{mode}, {variable}: Windows does not say whether program {n} still runs ({state:#x})")
     return left
 
 
@@ -105,16 +112,16 @@ def main():
                 results[name] = report.read_text() if report.is_file() else f"python was not started, exit {code}"
         for name, mode, variable, count in (("the tools are installed", "--prepare", "HOLD_INSTALLER", 1), ("the setup works", "--prepare", "HOLD_REPORT", 2),
                                             ("the game runs", "--direct", "HOLD_REPORT", 2)):
-            rest[name] = f"{closed(launcher, temp, mode, variable, count)} of {count} programs left"
-        editors = closed(launcher, temp, "--direct", "HOLD_REPORT", 2, editor=True)
+            rest[name] = f"{len(closed(launcher, temp, mode, variable, count))} of {count} programs left"
+        open_ = closed(launcher, temp, "--direct", "HOLD_REPORT", 2, editor=True)
         print((temp / "said.txt").read_text(errors="replace"))
     for name, result in results.items():
         print(f"{name}: {result}")
     for name, result in rest.items():
         print(f"only the program itself ended while {name}: {result}")
-    print(f"the game ended by itself while the player's editor was open: {editors} of 1 editors left")
-    if editors != 1:
-        sys.exit("The player's editor was closed with the game")
+    print(f"the game ended by itself while the player's editor was open: {open_.count(2)} of 1 editors left, {open_.count(1)} of 1 games left")
+    if open_ != [2]:
+        sys.exit("Only the player's editor should still be open")
     if not all(result.startswith("0 ") for result in rest.values()):
         sys.exit("Something went on after the Windows program was ended")
     if not all(result.startswith("usable") for result in results.values()):
