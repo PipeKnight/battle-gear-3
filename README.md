@@ -122,7 +122,6 @@ saves private (`local/`).
 - Further shared patches come from the sibling projects WRC 3, WRC 4, Wangan Midnight, Bomberman Kart,
   Kaido Battle 2, Enthusia Professional Racing, Racing Battle and The Fast and the Furious (held textures,
   SSE4.1 and AVX2 builds).
-- Less work for vector unit 1: `vu1-processor-cleanup.patch` from The Fast and the Furious and `vu1-add-immediate-guard.patch` from WRC 3, in the form of the Racing Battle project (80c466e).
 - The `upstream-*.patch` files and `iop-start-args.patch` bring in later MIT commits of ps2-native-recomp by ripsnort,
   exoteric33, Stilgear and AsuraSerph; each file names its commits.
 - [GT4Recomp](https://github.com/AlexWooz/gt4-staticrecomp/tree/fa4ce44e6083b317110bb82a3e63d9c3d023953c)
