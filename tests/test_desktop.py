@@ -33,11 +33,28 @@ class Player(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
                 command = [sys.executable, "-c", f"import sys\nif sys.argv[sys.argv.index('--frames') + 1] == '1': {short}\nelse: raise SystemExit(1)"]
                 if passes:
-                    desktop.warm_or_say(Path(temp), command, "clang++")
+                    desktop.warm_or_say(Path(temp), command, "clang++", b"")
                     self.assertIn("were not all prepared", said.getvalue())
                 else:
                     with self.assertRaises(subprocess.CalledProcessError):
-                        desktop.warm_or_say(Path(temp), command, "clang++")
+                        desktop.warm_or_say(Path(temp), command, "clang++", b"")
+
+    def test_the_setup_counts_the_vector_programs_that_were_made(self):
+        """The runner names the places it was asked for and, in brackets, the programs made: the generator leaves some places to the interpreter."""
+        runner = ("import sys; n = sys.argv[sys.argv.index('--frames') + 1]; "
+                  "print('[vu-live +0.0s] loaded %d compiled vector programs from 2 files in vu' if n == '1' else "
+                  "'[vu-live +9.1s] 24 new vector programs compiled in 9.0 s (22 with jump targets; generate 0.4, compile 8.1, link 0.5), switched in\\n"
+                  "[vu-live +12.1s] 2 new vector programs compiled in 3.0 s (2 with jump targets; generate 0.1, compile 2.4, link 0.5), switched in'); "
+                  "print(f'[ps2run] stopped after {n} frames: frame limit reached')")
+        for loaded, right in ((24, True), (26, False), (22, False)):
+            with self.subTest(loaded), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+                command = [sys.executable, "-c", runner % loaded]
+                if right:
+                    desktop.warm(Path(temp), command, "clang++", b"")
+                    self.assertIn("24 vector programs ready; 2 places left out", said.getvalue())
+                else:
+                    with self.assertRaisesRegex(RuntimeError, f"24 vector programs were compiled, but the next start loaded {loaded}"):
+                        desktop.warm(Path(temp), command, "clang++", b"")
 
     def test_every_tool_starts_with_the_portable_python(self):
         """The portable Python for Windows does not look for modules beside a script; -I does the same here.
