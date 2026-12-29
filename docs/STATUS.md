@@ -520,7 +520,7 @@ renderer without drawing, median of six runs of each on a busy server:
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
 
-**Less work for the vector unit** (for the version after 1.0.2): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
+**Less work for the vector unit** (for version 1.0.2, not released yet): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
 itself cleans up tiny numbers, so most of the checks around each result are no longer needed. Three are later MIT changes of ps2-native-recomp, two come from The Fast and the Furious and WRC 3. In
 [upstream-vu1-jump-flags.patch](../patches/upstream-vu1-jump-flags.patch) only the place is another one here, and its test case defines a helper that this version lacks. Million instructions a picture, whole game on one thread, software renderer
 without drawing:
@@ -543,7 +543,7 @@ without drawing:
 - Not tried on Windows or macOS yet.
 - The package check now runs the backend's tests of the rounding and of the clean-up; they pass for all three processor types. The backend's test of the generator passes up to the part that needs Node, which was not run.
 
-**Shaders of unused scales with the old compiler** (for the version after 1.0.1): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
+**Shaders of unused scales with the old compiler** (for version 1.0.2, not released yet): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
 
 I changed the scale in the F1 menu during a race, from 1x to 2x, 3x, 4x, 1x and 3x, once as usual and once with `PS2_PREWARM_STANDARD=0`, which leaves the other scales out in the same way. This was Vulkan on Linux, one run each on a busy server, where the game drew only about 13 pictures a second in both runs:
 
