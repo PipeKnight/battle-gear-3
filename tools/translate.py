@@ -26,7 +26,7 @@ def translate(tool, elf, output, entries=None):
     command = [tool, elf, "--out", output]
     if entries:
         command.extend(["--entries", entries])
-    report = subprocess.check_output(command, text=True)
+    report = subprocess.check_output(command, stdin=subprocess.DEVNULL, text=True)
     print(report, end="", flush=True)
 
 

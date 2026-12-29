@@ -254,7 +254,7 @@ def slot_for(base, elf):
         return None, None
     key = hashlib.sha256(elf)
     key.update(backend.revision().encode())
-    key.update(subprocess.check_output([compiler, "--version"]))
+    key.update(subprocess.check_output([compiler, "--version"], stdin=subprocess.DEVNULL))
     for name in ("build.py", "desktop.py", "disc.py", "entries.txt", "linux_tools.py", "translate.py", "vectors.py", "vu0.py"):
         key.update((ROOT / "tools" / name).read_bytes())
     return base / key.hexdigest()[:20], compiler
@@ -339,7 +339,7 @@ def play(args, slot, program, image, compiler):
     log = data / "logs" / (time.strftime("%Y%m%d-%H%M%S") + f"-{os.getpid()}.log")
     print(f"Session log: {log}", flush=True)
     with log.open("wb") as stream:
-        code = subprocess.run(command, env=env, cwd=data, stdout=stream, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(command, stdin=subprocess.DEVNULL, env=env, cwd=data, stdout=stream, stderr=subprocess.STDOUT).returncode
     if code:
         raise RuntimeError(f"The game ended with an error ({code}); see {log}")
 
