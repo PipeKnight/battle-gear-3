@@ -85,6 +85,7 @@ jobs:
           python -B tools/backend.py local/backend
           python -B local/backend/scripts/test_vu0_codegen.py
           python -B tests/vu0_sums.py local/backend
+          python -B local/backend/tests/vu0_rounding.py local/backend
       - name: Build the packages and start their entry points
         run: python -B tools/package.py
       - name: Unpack the package

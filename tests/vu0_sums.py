@@ -1,4 +1,4 @@
-"""Check VU0 arithmetic and the emitted OPMSUB expression on a backend with vu0-sums.patch (from R: Racing Evolution, b5b1ac7).
+"""Check VU0 arithmetic and the generated VU0 operations in the ps2nr SDK.
 
 Run python tests/vu0_sums.py BACKEND [--compiler clang++].
 No disc, runner or graphics device required.
@@ -18,11 +18,18 @@ int main() {
         for (unsigned op : {0x00u,0x04u,0x08u,0x0cu,0x20u,0x21u,0x22u,0x23u,
                             0x24u,0x25u,0x26u,0x27u,0x28u,0x29u,0x2cu,0x2du,0x2eu}) {
             unsigned word=(lanes<<21)|(2u<<16)|(1u<<11)|(3u<<6)|op;
-            const auto sums=[](const std::string &text) { return text.find("vadd_exact<")!=std::string::npos || text.find("vsub_exact<")!=std::string::npos; };
             auto text=upper(word,true,true).pre;
-            if (sums(text) != (op==0x2e || std::popcount(lanes)>=2)) return 1;
-            if (sums(upper(word,true,false).pre)) return 2;
-            if (lanes==14 && op==0x2e) std::puts(text.c_str());
+            if (text.find("vu::v4::")==std::string::npos ||
+                text.find("uslow")==std::string::npos) return 1;
+            if (upper(word,true,false).pre.find("vu::v4::")!=std::string::npos) return 2;
+            if (lanes!=15) continue;
+            switch (op) {
+            case 0x28: std::printf("{ %s add=uv; }\n", text.c_str()); break;
+            case 0x2c: std::printf("{ %s sub=uv; }\n", text.c_str()); break;
+            case 0x29: std::printf("{ %s madd=uv; }\n", text.c_str()); break;
+            case 0x2d: std::printf("{ %s msub=uv; }\n", text.c_str()); break;
+            case 0x2e: std::printf("{ %s outer=uv; }\n", text.c_str()); break;
+            }
         }
     }
 }
@@ -39,24 +46,21 @@ using namespace ps2;
 using namespace ps2::vuops;
 
 static void check(v4u a, v4u b, v4u c) {
-    const auto sign = vsplat(0x80000000u);
-    auto add = vadd_exact(a,b), sub = vsub_exact(a,b);
-    auto p = vmul_exact(b,c);
-    auto madd = vadd_exact(a,p), msub = vadd_exact(a,p^sign);
+    v4u add{}, sub{}, madd{}, msub{}, outer{};
     Vu0Regs r{};
     vstore(r.acc,a);
     vstore(r.vf[1],b);
     vstore(r.vf[2],c);
-    // OPMSUB
+    // Generated operations
     for (unsigned j=0; j<4; ++j) {
         auto m = fp::mul(b[j], c[j]);
-        if (j<3 && uv[j]!=fp::sub(a[j],fp::mul(b[(j+1)%3],c[(j+2)%3]))) {
+        if (j<3 && outer[j]!=fp::sub(a[j],fp::mul(b[(j+1)%3],c[(j+2)%3]))) {
             std::fprintf(stderr,"Wrong OPMSUB lane %u\n",j);
             std::exit(1);
         }
-        if (add[j]!=fp::add(a[j],b[j]) || sub[j]!=fp::sub(a[j],b[j]) ||
+        if (add[j]!=fp::add(b[j],c[j]) || sub[j]!=fp::sub(b[j],c[j]) ||
             madd[j]!=fp::add(a[j],m) || msub[j]!=fp::sub(a[j],m)) {
-            std::fprintf(stderr,"VU0 mismatch %08x %08x %08x\n",a[j],b[j],c[j]);
+            std::fprintf(stderr,"VU0 mismatch %08x %08x %08x mode %d: %08x %08x %08x %08x\n",a[j],b[j],c[j],std::fegetround(),add[j],sub[j],madd[j],msub[j]);
             std::exit(1);
         }
     }
@@ -104,9 +108,9 @@ def verify(tree, compiler):
         source = (tree / "recomp/vurecomp_gen.cpp").read_text(encoding="utf-8")
         build(source[:source.index("std::string lanes_copy(")] + EMIT)
         code = subprocess.check_output([exe], text=True)
-        if "vsub_exact<14u>(" not in code:
-            raise RuntimeError("Missing OPMSUB emission")
-        build(TEST.replace("// OPMSUB", code))
+        if code.count("=uv;") != 5 or "vswz<1, 2, 0, 3>" not in code:
+            raise RuntimeError("Missing VU0 arithmetic or OPMSUB swizzle")
+        build(TEST.replace("// Generated operations", code))
         subprocess.run([exe], check=True)
 
 
