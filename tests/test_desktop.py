@@ -146,6 +146,31 @@ class Input(unittest.TestCase):
             self.assertEqual(left, {"llvm-mingw/python/a.py", "cmake/bin/cmake.exe", "cmake/share/a.txt", "ninja/ninja.exe"})
             self.assertTrue((root / "downloads/a.zip").exists() and (root / "portable/cmake/share/mine.txt").exists() and not (root / "portable/tidied.txt").exists())
 
+    def test_a_finished_setup_is_cleaned_once_and_asks_for_the_tools_only_to_compile(self):
+        """setup() with a made-up build: ready at once, cleaned once, and only a changed game needs the tools. From my Racing Battle port (de23fa7)."""
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said:
+            temp = Path(temp).resolve()
+            slot = temp / "setup/slot"
+            (slot / "build").mkdir(parents=True)
+            (slot / desktop.RUNNER).write_text("game")
+            (slot / "build/build.ninja").write_text("old")
+            (slot / "ready.json").write_text(json.dumps({desktop.RUNNER: desktop.digest(slot / desktop.RUNNER)}))
+            args = argparse.Namespace(disc=temp / "disc.iso", data_dir=temp, setup_dir=temp / "setup", direct=False, jobs=1, cpu="auto", api="software")
+            with mock.patch.object(desktop, "slot_for", lambda *a: (slot, sys.executable)), mock.patch.object(desktop.discs, "Disc"), mock.patch.object(desktop.discs, "known"), \
+                    mock.patch.object(desktop.discs, "recognize", return_value=(b"made up", "1.02", "NTSC")), mock.patch.object(desktop.linux_tools, "use"), \
+                    mock.patch.object(desktop, "starts", return_value=True) as starts, mock.patch.dict(os.environ, {"BATTLE_GEAR_3_TOOLS": "tidied"}):
+                desktop.setup(args)
+                self.assertFalse((slot / "build/build.ninja").exists())
+                desktop.setup(args)
+                self.assertEqual(starts.call_count, 1)
+                (slot / desktop.RUNNER).write_text("changed")
+                with self.assertRaises(desktop.ToolsGone), desktop.Log(temp / "logs/setup-1.log"):
+                    desktop.setup(args)
+                self.assertFalse((temp / "logs/setup-1.log").exists())
+                args.direct = True
+                self.assertRaisesRegex(RuntimeError, "run --prepare", desktop.setup, args)
+            self.assertEqual(said.getvalue().count("Deleting what only the setup needed"), 1)
+
     def test_a_finished_build_moves_with_its_compiler(self):
         said = "clang version {}\nTarget: x86_64-w64-windows-gnu\nInstalledDir: {}/bin\nConfiguration file: {}/bin/x86_64-w64-windows-gnu.cfg\n"
 

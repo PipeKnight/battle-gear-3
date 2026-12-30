@@ -103,7 +103,6 @@ jobs:
           otool -l "$compiled" | grep -A4 LC_BUILD_VERSION
           test "$(otool -l "$compiled" | awk '/LC_BUILD_VERSION/ {found=1} found && $1 == "minos" {print $2; exit}')" = 15.0
           test "$(plutil -extract LSMinimumSystemVersion raw "$mount/BattleGear3.app/Contents/Info.plist")" = 15.0
-      # From here on python is the player's portable one, which does not look for modules beside a script.
       - name: Install the player's own build tools (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -112,9 +111,21 @@ jobs:
           $env:PSModulePath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
           powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File local/check/support/portable.ps1 -Dir $tools
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja", "$tools\python" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - name: Build and run the packaged runtime with a made-up program
+          "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Build and run the packaged runtime with a made-up program (Linux, macOS)
+        if: runner.os != 'Windows'
         run: python -X utf8 -B tools/check_package.py local/check/support
+      # The player's portable Python does not look for modules beside a script.
+      - name: Build and run the packaged runtime with a made-up program, using the player's Python (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:RUNNER_TEMP\bg3-tools\python\python.exe" -X utf8 -B tools/check_package.py local/check/support
+          exit $LASTEXITCODE
+      - name: Set up again with the finished EXE in a folder with brackets, after the clean-up (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 15
+        run: python -X utf8 -B tests/windows_brackets.py local/packages/BattleGear3-Windows-x64.exe "$env:RUNNER_TEMP\bg3-tools" local/check/support "$env:RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:
           name: BattleGear3-${{ runner.os }}-${{ runner.arch }}
