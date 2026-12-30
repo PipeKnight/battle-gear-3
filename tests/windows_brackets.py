@@ -22,7 +22,8 @@ CSC = Path(os.environ.get("SystemRoot", "C:/Windows")) / "Microsoft.NET/Framewor
 STAND_IN = r"""using System; using System.Diagnostics; using System.IO;
 class StandIn {
     static int Main(string[] args) {
-        if (args.Length == 1 && args[0] == "--version") { Console.WriteLine("Python, a stand-in"); return 0; }
+        // the tool installer asks for the version
+        if (!String.Join(" ", args).Contains("desktop.py")) { Console.WriteLine("Python, a stand-in"); return 0; }
         bool tidied = Environment.GetEnvironmentVariable("BATTLE_GEAR_3_TOOLS") == "tidied";
         File.AppendAllText(Environment.GetEnvironmentVariable("TEST_CALLS"), (tidied ? "tidied" : "all") + "|" + Environment.GetEnvironmentVariable("PATH").Split(';')[0] + "\n");
         if (tidied) return 8;  // NEED_TOOLS in tools/desktop.py
