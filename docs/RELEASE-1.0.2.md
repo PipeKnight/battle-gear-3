@@ -3,6 +3,7 @@
 - **Windows:** if Direct3D 12 falls back to the older FXC shader compiler, startup now skips shaders for unused resolutions. The first switch to each other scale then makes the game stand still for some seconds or longer; after that, switching is quick. Auto keeps its fast return to 1×. DXC, Vulkan and Metal keep their existing behavior.
 - **Less work for the processor:** the game's vector programs need fewer instructions, 1.5 to 5 % for the whole game. They also round as the console does, so single pixels differ from 1.0.1.
 - **Setup:** it now shows how far it is in its long steps. Before, one line could stand still for minutes and look like a hang.
+- **Folder names on Windows:** some letters in the path of the data folder stopped the setup with an error, for example Ł, or a capital И in a Windows user name. The setup now takes them.
 - **Second start:** if the game is already running, the port now says so. Before, the second start waited without a word.
 - **Interrupted setup:** on Linux and macOS no compiler stays behind when the setup is closed by force.
 

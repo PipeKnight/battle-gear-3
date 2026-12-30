@@ -68,7 +68,7 @@ def main():
     game = work / "game"
     game.mkdir(parents=True, exist_ok=True)
     if args.disc:
-        run(sys.executable, "-B", ROOT / "tools/disc.py", args.disc.resolve(strict=True), game)
+        run(sys.executable, "-X", "utf8", "-B", ROOT / "tools/disc.py", args.disc.resolve(strict=True), game)
     source = work / ("src-" + backend.revision()[:12])
     backend.prepare(source, args.downloads.resolve())
     build = work / args.build
@@ -88,9 +88,9 @@ def main():
     extra = [] if args.elf else ["--entries", ROOT / "tools/entries.txt"]
     if args.scan:
         extra += ["--scan", dependency(args.gt4.resolve() if args.gt4 else work / "gt4", "AlexWooz/gt4-staticrecomp", GT4)]
-    run(sys.executable, "-B", ROOT / "tools/translate.py", build / ("eerecomp" + EXE), args.elf or game / PROGRAM, game, *extra)
+    run(sys.executable, "-X", "utf8", "-B", ROOT / "tools/translate.py", build / ("eerecomp" + EXE), args.elf or game / PROGRAM, game, *extra)
     if args.disc:
-        run(sys.executable, "-B", ROOT / "tools/vu0.py", build / ("vurecomp" + EXE), game)
+        run(sys.executable, "-X", "utf8", "-B", ROOT / "tools/vu0.py", build / ("vurecomp" + EXE), game)
     run(*configure, f"-DPS2_GENERATED={game / 'generated'}")
     run(*make, "ps2run")
     if os.name == "nt":  # the program starts from any folder
