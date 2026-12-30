@@ -313,7 +313,7 @@ def moving_parts(temp, other, report, disc, note, usual, built):
             handle.seek(0)
             msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
         (usual / "cache/setup/setup.lock").unlink()
-    # the game goes on although the start program was closed, and with it the lock that it held
+    # the game goes on although the start script ended, and with it the lock that it held; closing the Windows program itself ends the game, too
     game = usual / "cache/setup/build/ps2run.exe"
     shutil.copy(os.environ["TEST_PYTHON"], game)
     before = tree(usual)
@@ -323,10 +323,9 @@ def moving_parts(temp, other, report, disc, note, usual, built):
     while time.monotonic() < end and not (pids[1].is_file() and pids[1].read_text().strip()):
         time.sleep(0.1)
     ids = [int(f.read_text()) for f in pids]
-    run.process.kill()
-    run.process.wait()
     os.kill(ids[0], 9)
-    time.sleep(0.5)
+    run.dismiss()  # that the game stopped with an error
+    run.process.wait(60)
     got = Program(alone / "Game.exe", report, "--move", other / "During the game").end()
     check("while only the game itself still runs nothing is moved", got[0] and "still running" in got[-1] and (usual / CARD).exists() and not (other / "During the game").exists(), (got[0], got[-1]))
     os.kill(ids[1], 9)
