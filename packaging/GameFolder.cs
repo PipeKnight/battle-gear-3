@@ -262,19 +262,26 @@ class GameFolder {
         return new FileInfo(a).Length == new FileInfo(b).Length && Convert.ToBase64String(Sum(a)) == Convert.ToBase64String(Sum(b));
     }
 
-    // tools/desktop.py holds the first byte of setup.lock, and of a game.lock if it has one. The game itself holds the file beside its memory card,
-    // also when the program that started it was ended.
-    static void CheckNotRunning(string from, string cache) {
-        var locks = new List<string>(Directory.GetFiles(from, "*.lock")) {Path.Combine(cache, @"setup\setup.lock")};
-        foreach (string file in locks) {
-            if (!File.Exists(file)) continue;
+    // Nothing may move while the game could still save. tools/desktop.py holds the first byte of setup.lock during a setup and while the game runs.
+    // The game can outlive it, for example when only the start program is closed; but Windows opens no running program for writing.
+    public static void CheckNotRunning(string from) {
+        const string running = "The game or its setup is still running. Please close it first.";
+        string cache = Path.Combine(from, "cache"), file = Path.Combine(cache, @"setup\setup.lock");
+        if (!Directory.Exists(cache)) return;
+        foreach (string program in Directory.EnumerateFiles(cache, "*.exe", SearchOption.AllDirectories)) {
             try {
-                using (var stream = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite)) {
-                    stream.Lock(0, 1);
-                    stream.Unlock(0, 1);
-                }
+                using (new FileStream(program, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) {}
             } catch (IOException) {
-                throw new IOException("The game or its setup is still running. Please close it first.");
+                throw new IOException(running);
+            } catch (UnauthorizedAccessException) {}  // marked as read-only
+        }
+        if (!File.Exists(file)) return;
+        using (var stream = new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite)) {
+            try {
+                stream.Lock(0, 1);
+                stream.Unlock(0, 1);
+            } catch (IOException) {
+                throw new IOException(running);
             }
         }
     }
@@ -286,7 +293,7 @@ class GameFolder {
         if (problem == null && !Writable(to)) problem = "No files can be made in " + to;
         if (problem != null) throw new IOException(problem);
         string cache = Path.Combine(from, "cache"), moved = Path.Combine(to, "cache");
-        CheckNotRunning(from, cache);
+        CheckNotRunning(from);
         if (Marked(to, Unfinished)) {  // a move that was cut off: the original is still complete, the target was empty before
             if (SameDrive(from, to) && !Directory.Exists(cache) && Directory.Exists(moved)) Directory.Move(moved, cache);
             Clear(to);
@@ -319,6 +326,10 @@ class GameFolder {
             string disc = Path.Combine(to, "disc.txt");  // the disc image may lie in the folder itself
             if (File.Exists(disc) && Within(File.ReadAllText(disc).Trim(), from))
                 File.WriteAllText(disc, Path.Combine(to, File.ReadAllText(disc).Trim().Substring(from.TrimEnd('\\').Length + 1)));
+            // Copying to another drive takes a while. Was the game started meanwhile?
+            CheckNotRunning(renamed ? to : from);
+            foreach (string own in files)
+                if (own != "disc.txt" && !Equal(Path.Combine(from, own), Path.Combine(to, own))) throw new IOException("The game changed " + own + " while its files were copied. Nothing was moved.");
             Remember(to);
             File.Delete(Path.Combine(to, Unfinished));  // from here on the new folder counts
         } catch {

@@ -691,7 +691,7 @@ Checked on 30 December with the finished files of 2730c84, which replace those o
 Both come from my port of [The Fast and the Furious](https://github.com/PipeKnight/the-fast-and-the-furious). Not in a released version yet; a real Windows and a finished EXE have not run them for this game.
 
 - The choice of the folder: 47 checks passed under Wine 9.0 with a made-up program in place of the game: the first start, later starts, a newer program in another folder, starts with `--data-dir` as RecompLauncher
-  makes them, an installation of an older version, moving on the same drive and to another one, and a move that is cut off. A move is refused while a game holds its memory card; that check is new here.
+  makes them, an installation of an older version, moving on the same drive and to another one, and a move that is cut off. A move is refused while the game runs, also when everything that started it has ended.
 - The clean-up, on Linux with the real disc and without a graphics card: the setup took 615 seconds, and the folder of the build has 40 MB afterwards instead of 196. The next setup finds the game ready, and it starts.
 - The compiler has to stay for vector programs that turn up while playing. With none of them prepared, the game compiled three libraries during a race from a quick save; the seven compared pictures and the cycle count equal those of 1.0.2.
 

@@ -2,7 +2,7 @@
 
 The real packaging/Launcher.cs and GameFolder.cs are compiled with a stand-in for the tool installer, which brings a made-up python.exe. That writes
 down what it was given. The windows are read and used by messages, as a player would with the mouse. The folder has another name than the
-game's own, so an installation on this computer is left alone. From my port of The Fast and the Furious (bfea995)."""
+game's own, so an installation on this computer is left alone. From my port of The Fast and the Furious (aef3831)."""
 import ctypes
 from ctypes import wintypes
 import hashlib
@@ -26,6 +26,17 @@ NAME, CARD, WINE = f"FolderTest{PART.title()}Recomp", "BattleGear3.ps2", bool(os
 REPORT = r"""using System; using System.Diagnostics; using System.IO;
 class Report {
     static void Main(string[] args) {
+        if (args.Length > 0 && args[0] == "play") {  // stands in for the game
+            File.WriteAllText(args[1], Process.GetCurrentProcess().Id.ToString());
+            System.Threading.Thread.Sleep(120000);
+            return;
+        }
+        string game = Environment.GetEnvironmentVariable("TEST_GAME");
+        if (!String.IsNullOrEmpty(game)) {
+            File.WriteAllText(game + ".python", Process.GetCurrentProcess().Id.ToString());
+            using (var run = Process.Start(new ProcessStartInfo(game, "play \"" + game + ".pid\"") {UseShellExecute = false})) run.WaitForExit();
+            return;
+        }
         string temp = Path.GetTempPath().TrimEnd('\\'), data = Environment.GetEnvironmentVariable("BATTLE_GEAR_3_DATA"), cmake = "not asked";
         string project = Environment.GetEnvironmentVariable("TEST_PROJECT");
         if (!String.IsNullOrEmpty(project)) {
@@ -293,24 +304,38 @@ def moving_parts(temp, other, report, disc, note, usual, built):
         moving(locked / "x", "a folder that cannot be written to is refused", False, message="No files can be made")
         deny(locked, False)
         import msvcrt
-        for name in ("cache/setup/setup.lock", "game.lock"):
-            with (usual / name).open("a+b") as handle:
-                handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-                got = Program(alone / "Game.exe", report, "--move", full).end()
-                check(f"nothing is moved while {name} is held", got[0] and "still running" in got[-1] and (usual / CARD).exists() and os.listdir(full) == ["photo.jpg"], (got[0], got[-1]))
-                handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-            (usual / name).unlink()
-    beside = usual / f"{CARD}.lock"  # the game shares it with nobody, and holds it also when its start program was ended
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateFileW.restype, kernel.CreateFileW.argtypes = wintypes.HANDLE, [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
-    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    handle = kernel.CreateFileW(str(beside), 0xC0000000, 0, None, 2, 0x80, None)
-    got = Program(alone / "Game.exe", report, "--move", full).end()
-    check("nothing is moved while a game holds the memory card", got[0] and "still running" in got[-1] and (usual / CARD).exists() and os.listdir(full) == ["photo.jpg"], (got[0], got[-1]))
-    kernel.CloseHandle(handle)
-    beside.unlink()
+        with (usual / "cache/setup/setup.lock").open("a+b") as handle:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            got = Program(alone / "Game.exe", report, "--move", full).end()
+            check("while the game runs nothing is moved", got[0] and "still running" in got[-1] and (usual / CARD).exists() and os.listdir(full) == ["photo.jpg"], (got[0], got[-1]))
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        (usual / "cache/setup/setup.lock").unlink()
+    # the game goes on although the start program was closed, and with it the lock that it held
+    game = usual / "cache/setup/build/ps2run.exe"
+    shutil.copy(os.environ["TEST_PYTHON"], game)
+    before = tree(usual)
+    run = Program(alone / "Game.exe", report, TEST_GAME=str(game))
+    pids = [game.with_name("ps2run.exe.python"), game.with_name("ps2run.exe.pid")]
+    end = time.monotonic() + 60
+    while time.monotonic() < end and not (pids[1].is_file() and pids[1].read_text().strip()):
+        time.sleep(0.1)
+    ids = [int(f.read_text()) for f in pids]
+    run.process.kill()
+    run.process.wait()
+    os.kill(ids[0], 9)
+    time.sleep(0.5)
+    got = Program(alone / "Game.exe", report, "--move", other / "During the game").end()
+    check("while only the game itself still runs nothing is moved", got[0] and "still running" in got[-1] and (usual / CARD).exists() and not (other / "During the game").exists(), (got[0], got[-1]))
+    os.kill(ids[1], 9)
+    time.sleep(0.5)
+    if not usual.exists():  # it was moved after all
+        raise SystemExit("The running game was moved")
+    for file in pids:
+        file.unlink()
+    check("and nothing is changed", all(tree(usual).get(k) == v for k, v in before.items() if k != "disc.txt"), set(tree(usual).items()) ^ set(before.items()))
+    Program(alone / "Game.exe", report).end()  # takes away the temporary files of the start that was killed
     for i in range(400 if WINE else 1500):
         (usual / "cache/setup" / f"{i}.o").write_bytes(bytes(9000))
     before = tree(usual)
