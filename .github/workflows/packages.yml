@@ -130,14 +130,14 @@ jobs:
             foreach ($mode in "mailbox", "fifo", "immediate") { foreach ($latch in "early", "late") { & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set "PS2_PRESENT_MODE=$mode" --set "PS2_PAD_LATCH=$latch" } }
             foreach ($queue in 1, 0) { & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --set "PS2_PICTURE_QUEUE=$queue" }
           }
-          foreach ($latency in 1, 3) { & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --set "PS2_FRAME_LATENCY=$latency" }
-          & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --fullscreen
-          & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --pal
+          & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --set PS2_FRAME_LATENCY=1
+          & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --fullscreen --screen
           "Files left outside the temporary folder:"
           Compare-Object $before @(Files) | Where-Object SideIndicator -eq "=>" | ForEach-Object { $_.InputObject.Replace($env:USERPROFILE, "~") } | Select-Object -First 40
           Get-Process ps2run -ErrorAction SilentlyContinue
           exit [int]$bad
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: InputLag-Windows-x64
           path: local/InputLag/*

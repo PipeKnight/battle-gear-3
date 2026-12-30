@@ -575,11 +575,22 @@ index 32798e9..dcecc4a 100644
 +
  }  // namespace ps2::gs::gpu
 diff --git a/runtime/src/gs/gs.cpp b/runtime/src/gs/gs.cpp
-index 0a2f005..922540c 100644
+index 0a2f005..ac19977 100644
 --- a/runtime/src/gs/gs.cpp
 +++ b/runtime/src/gs/gs.cpp
-@@ -2070,7 +2070,13 @@ void post_present() {
+@@ -6,6 +6,7 @@
+ #include "queue.hpp"
+ #include "raster.hpp"
+ #include "../hw.hpp"
++#include "../lag_log.hpp"
+ #include "../kernel.hpp"
+ #ifdef PS2_GPU
+ #include "gpu/gpu.hpp"
+@@ -2068,9 +2069,16 @@ void post_present() {
+     const DisplayRegs regs = display_regs();
+     queue::post(queue::kPresent, static_cast<std::uint32_t>(frame_count()), 0, &regs, sizeof regs);
      ++g_posted_presents;
++    lag::posted(frames_run(), g_posted_presents);
      queue::stats_vblank(static_cast<std::uint32_t>(frame_count()), g_posted_presents - g_presented.load(), kernel::pace_pictures(),
                          kernel::pace_refreshes(), kernel::pace_copies());   // PS2_WAIT_STATS only
 -    for (std::uint32_t done = g_presented.load(); g_posted_presents - done > 2; done = g_presented.load()) queue::wait(g_presented, done, queue::Wait::Present);
@@ -593,11 +604,105 @@ index 0a2f005..922540c 100644
  }
  
  Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms) {
+@@ -2192,7 +2200,7 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
+         }
+         queue::render().pop(h);
+         if (presented) {
+-            g_presented.fetch_add(1);
++            lag::presented(g_presented.fetch_add(1) + 1);
+             queue::notify(g_presented);
+             return Rendered::presented;
+         }
+diff --git a/runtime/src/lag_log.hpp b/runtime/src/lag_log.hpp
+new file mode 100644
+index 0000000..888a391
+--- /dev/null
++++ b/runtime/src/lag_log.hpp
+@@ -0,0 +1,63 @@
++#pragma once
++
++// PS2_LAG_LOG=1: where the time goes between a button and the picture that can first show it. One line for every change of the buttons of port 1:
++//   [lag] 2000 poll <ns> latch <ns> post <ns> present <ns>
++// the window saw it, the game's frame took it over, that frame's picture was handed to the drawing thread, the picture was handed to the screen.
++// The times are those of std::chrono::steady_clock, so a program that presses the button can set its own time beside them (tests/input_lag.py).
++// A game that needs several frames to answer is not measured by it. What the screen and the driver still wait for after the hand-over is not seen,
++// and with a submit thread the last hand-over can still be on its way.
++
++#include "ps2/os.hpp"
++
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++#include <deque>
++#include <mutex>
++
++namespace ps2::lag {
++
++inline bool on() {
++    static const bool set = os::env("PS2_LAG_LOG") == "1";
++    return set;
++}
++
++struct Change {
++    unsigned buttons;
++    long long poll, latch = 0, post = 0;
++    std::uint64_t frame = 0;    // the frame that took it over: its picture is posted at the end of the next one
++    std::uint32_t picture = 0;  // which posted picture
++};
++inline std::mutex g_lock;
++inline std::deque<Change> g_changes;
++
++inline long long now() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
++
++inline void polled(unsigned buttons) {
++    if (!on()) return;
++    std::lock_guard<std::mutex> hold(g_lock);
++    g_changes.push_back({buttons, now()});
++}
++inline void latched(std::uint64_t frame) {
++    if (!on()) return;
++    std::lock_guard<std::mutex> hold(g_lock);
++    for (Change &c : g_changes)
++        if (!c.latch) c.latch = now(), c.frame = frame;
++}
++inline void posted(std::uint64_t frame, std::uint32_t picture) {
++    if (!on()) return;
++    std::lock_guard<std::mutex> hold(g_lock);
++    for (Change &c : g_changes)
++        if (c.latch && !c.post && c.frame < frame) c.post = now(), c.picture = picture;
++}
++inline void presented(std::uint32_t picture) {
++    if (!on()) return;
++    std::lock_guard<std::mutex> hold(g_lock);
++    while (!g_changes.empty() && g_changes.front().post && static_cast<std::int32_t>(picture - g_changes.front().picture) >= 0) {
++        const Change &c = g_changes.front();
++        std::fprintf(stderr, "[lag] %04X poll %lld latch %lld post %lld present %lld\n", c.buttons, c.poll, c.latch, c.post, now());
++        g_changes.pop_front();
++    }
++}
++
++}  // namespace ps2::lag
 diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
-index f4177d7..dc75675 100644
+index f4177d7..7617efe 100644
 --- a/runtime/src/system.cpp
 +++ b/runtime/src/system.cpp
-@@ -272,6 +272,13 @@ void latch_pads() {
+@@ -5,6 +5,7 @@
+ #include "gs/gs.hpp"
+ #include "gs/queue.hpp"
+ #include "hw.hpp"
++#include "lag_log.hpp"
+ #include "gs/gpu/hwdraw.hpp"
+ #include "interp.hpp"
+ #include "iop/iop.hpp"
+@@ -261,6 +262,7 @@ void latch_pads() {
+         apply = g_pad_dirty;
+         g_pad_dirty = 0;
+     }
++    if (apply & 1u) lag::latched(g_frames);
+     quick::pads_hook(pads, apply);
+     for (int p = 0; p < 2; ++p) {
+         if (!(apply & (1u << p))) continue;
+@@ -272,6 +274,13 @@ void latch_pads() {
          iop::sio2::set_pressure(p, 15, pads[p].square);
          iop::sio2::set_connected(p, pads[p].connected);
      }
@@ -611,7 +716,7 @@ index f4177d7..dc75675 100644
  }
  
  // PS2_TIME=<from>[,<count>] (count 500 if not given): the wall time per frame of frames <from> to <from>+<count>, as one [time] line.
-@@ -458,14 +465,21 @@ void vblank() {
+@@ -458,14 +467,21 @@ void vblank() {
      }
      report_load();
      time_frames();
@@ -636,6 +741,18 @@ index f4177d7..dc75675 100644
      path1_vblank_hand_on();
      iop::sio2::flush_cards();
      if (g_options.trace_iop_modules && g_frames % 25 == 0) std::fprintf(stderr, "[frame] %llu prims %llu\n", static_cast<unsigned long long>(g_frames), static_cast<unsigned long long>(gs::primitives_drawn()));
+@@ -1542,7 +1558,10 @@ void set_pad_buttons(std::uint16_t pressed, int pad) {
+     if (pad < 0 || pad > 1) return;
+     std::lock_guard<std::mutex> hold(g_pad_lock);
+     pad_init();
+-    if (g_pad_in[pad].buttons != pressed) g_pad_dirty |= 1u << pad;
++    if (g_pad_in[pad].buttons != pressed) {
++        g_pad_dirty |= 1u << pad;
++        if (pad == 0) lag::polled(pressed);
++    }
+     g_pad_in[pad].buttons = pressed;
+ }
+ void set_pad_axis(int axis, std::uint8_t value, int pad) {
 diff --git a/tests/display_settings.cpp b/tests/display_settings.cpp
 new file mode 100644
 index 0000000..0c296b3
