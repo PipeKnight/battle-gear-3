@@ -672,6 +672,14 @@ the setup without the change failed in a folder with "Ł И", the one with it fi
 
 The package test now works in a folder with these two letters, too. The game's own sources are unchanged.
 
+Checked on 30 December with the finished files of 2730c84, which replace those of db4a81a:
+
+- Besides the compiled launchers, only `build.py` and `desktop.py` differ from the files checked before, and with them the build date and the Mac app's signature list. The DMG was not opened.
+- The EXE under Wine set the whole game up in a folder named "José Ł Ж", with its output in a pipe, and ran 300 frames with the software renderer. The game itself has not run on a real Windows from these files.
+- A folder that 1.0.1 had set up was updated in 510 seconds. Memory card, keys, settings and a quick save stayed byte for byte the same.
+- 1.0.1 and the updated 1.0.2 loaded that quick save, taken in a race, and drove 420 frames with the same input and the software renderer: the same cycle count. In seven compared pictures 3 to 4.5 % of the pixels differ, nearly all by one
+  or two colour steps, and at most 164 by more than 16. In the picture with the most of these I saw no difference.
+
 ## Next step
 
 1. Measure two cores at the game's own speed, in a window and above 1x.
