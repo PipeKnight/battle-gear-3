@@ -651,6 +651,15 @@ behind). On two, 958 and 985 of 1,134 were a step behind, by up to 161 ms, partl
   for the first 5 s only.
 - A window, wheels, other platforms.
 
+## 30 December 2026: letters in the folder's name stopped the setup on Windows
+
+On Windows, Python reads and prints in the old code page, while the translator names its files in UTF-8. Letters of the data folder's path that do not fit the
+code page, such as Ł, or a capital И on a Russian Windows, stopped the setup. Now every Python that the setup starts uses UTF-8 (`-X utf8`), as in
+[Rumble Racing](https://github.com/PipeKnight/rumble-racing/commit/0f781df22fc9b02d9cc5dcb29e6263932451702a), where the fault was shown on a real Windows:
+the setup without the change failed in a folder with "Ł И", the one with it finished.
+
+The package test now works in a folder with these two letters, too. The game's own sources are unchanged.
+
 ## Next step
 
 1. Measure two cores at the game's own speed, in a window and above 1x.

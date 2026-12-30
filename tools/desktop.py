@@ -403,7 +403,7 @@ def setup(args):
     progress(0.03, f"Reading {TITLE} {discs.SERIAL}")
     (slot / "ready.json").unlink(missing_ok=True)
     progress(0.04, "Translating the game")
-    with together.started([sys.executable, "-B", ROOT / "tools/build.py", "--disc", image, "--work", slot, "--downloads", base / "downloads",
+    with together.started([sys.executable, "-X", "utf8", "-B", ROOT / "tools/build.py", "--disc", image, "--work", slot, "--downloads", base / "downloads",
                            "--jobs", str(args.jobs), "--simd", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, encoding="utf-8", errors="replace") as build:
         compiling(build.stdout)
