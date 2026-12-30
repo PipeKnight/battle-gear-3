@@ -688,10 +688,14 @@ Checked on 30 December with the finished files of 2730c84, which replace those o
 
 ## 30 December 2026: a folder of the player's choice on Windows, and less left after the setup
 
-Both come from my port of [The Fast and the Furious](https://github.com/PipeKnight/the-fast-and-the-furious). Not in a released version yet; a real Windows and a finished EXE have not run them for this game.
+Both come from my port of [The Fast and the Furious](https://github.com/PipeKnight/the-fast-and-the-furious). Not in a released version yet, and the game itself has not run with them on a real Windows.
 
 - The choice of the folder: 47 checks passed under Wine 9.0 with a made-up program in place of the game: the first start, later starts, a newer program in another folder, starts with `--data-dir` as RecompLauncher
   makes them, an installation of an older version, moving on the same drive and to another one, and a move that is cut off. A move is refused while the game runs, also when everything that started it has ended.
+- On GitHub's Windows machine the same test passed, with folders that cannot be written to and CMake in a folder with brackets as well (f5b5494).
+- The finished EXE of f5b5494 under Wine, with the real disc: a data folder with a memory card, keys and a quick save of older versions stayed in use in its old place. The setup took 11 minutes; 500 MB remained of it all, 375 of them
+  for the compiler and Python. Moved to another drive into "New place [2]", the card, the keys and the quick save were unchanged, a second setup found the game ready, and it ran 300 frames with the software renderer.
+  Under Wine, Python does not start when the output goes straight into a file; 1.0.2 does the same there. The download of the tools after a clean-up has not been tried.
 - The clean-up, on Linux with the real disc and without a graphics card: the setup took 615 seconds, and the folder of the build has 40 MB afterwards instead of 196. The next setup finds the game ready, and it starts.
 - The compiler has to stay for vector programs that turn up while playing. With none of them prepared, the game compiled three libraries during a race from a quick save; the seven compared pictures and the cycle count equal those of 1.0.2.
 
