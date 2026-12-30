@@ -494,6 +494,7 @@ def main():
         else:
             with Log(args.data_dir / "logs" / time.strftime("setup-%Y%m%d-%H%M%S.log")):
                 ready = setup(args)
+        together.let_go()
         if not args.prepare:
             play(args, *ready)
 

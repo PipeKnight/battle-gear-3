@@ -36,6 +36,30 @@ class Launcher {
     [DllImport("kernel32.dll")]
     static extern bool SetStdHandle(int which, IntPtr handle);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateJobObject(IntPtr security, string name);
+
+    [DllImport("kernel32.dll")]
+    static extern bool SetInformationJobObject(IntPtr job, int kind, byte[] limits, uint size);
+
+    [DllImport("kernel32.dll")]
+    static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+    // Whoever ends this program ends only this one process. Windows then ends the installer, the setup or the game with it, because nobody else holds
+    // the job. Without that they would go on unseen, and the next start would wait for them. From my port of the first WRC (1c14f6d).
+    static IntPtr together;
+    static bool EndTogether(bool wanted) {
+        var limits = new byte[144];  // JOBOBJECT_EXTENDED_LIMIT_INFORMATION of a 64-bit program
+        if (wanted) limits[17] = 0x20;  // LimitFlags at 16: JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, 0x2000
+        return SetInformationJobObject(together, 9, limits, (uint)limits.Length);
+    }
+
+    static void TieTogether() {
+        together = CreateJobObject(IntPtr.Zero, null);
+        if (together == IntPtr.Zero || !EndTogether(true) || !AssignProcessToJobObject(together, Process.GetCurrentProcess().Handle))
+            Console.Error.WriteLine("The parts of the setup are not tied together");
+    }
+
     static AnonymousPipeServerStream input;  // stays open as long as this program runs
 
     // Once FreeConsole has closed the console, the number of its input means nothing, and whoever started this program can leave such a number too.
@@ -203,6 +227,7 @@ class Launcher {
                 Directory.CreateDirectory(data);
                 File.WriteAllText(remembered, disc);
             }
+            TieTogether();
             Directory.CreateDirectory(tmp);
             using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("Support"))
             using (var archive = new ZipArchive(resource)) archive.ExtractToDirectory(tmp);
@@ -226,6 +251,8 @@ class Launcher {
             // UTF-8 for all that Python reads and prints. In the old code page of Windows some letters of a folder's name stop the setup.
             args.InsertRange(0, new[] {"-I", "-X", "utf8", "-B", Path.Combine(tmp, @"tools\desktop.py")});
             int code = Run(python, args, quiet);
+            // An editor that the player opened from the game with keys.ini belongs to the job too. It stays open. From R: Racing Evolution (be22391).
+            EndTogether(false);
             if (code == 3 && interactive) MessageBox.Show("The game is already running. Close it before you start it again.", Title);
             else if (code != 0 && interactive) MessageBox.Show("Battle Gear 3 stopped with an error. The console window and the logs folder in\n" +
                 data + "\nsay why.", Title);
