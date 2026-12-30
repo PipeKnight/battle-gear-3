@@ -39,9 +39,22 @@ Windows about 1 GB more for the build tools. A Linux system without Clang, CMake
 SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 GB there and change nothing in the system.
 If the data folder's path has characters such as `:` `,` `[` in it, the tools go to `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place.
 Later starts go straight to the game. If something fails, the newest file in the folder `logs` says why. A new version
-builds the game once more; memory card and keys stay. Keep the image where it is. Memory
-card, keys, quick saves and logs are kept in the data folder: `%LOCALAPPDATA%\BattleGear3Recomp`,
-`~/.local/share/BattleGear3Recomp` or `~/Library/Application Support/BattleGear3Recomp`.
+builds the game once more; memory card and keys stay. Keep the image where it is.
+
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it
+removes the game. The program says at the start where it is.
+
+- **Windows, from 1.0.3 on:** the first start asks for the folder, shows the free space of the drive and suggests `BattleGear3Recomp` beside the
+  program. If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\BattleGear3Recomp`. To move it, hold Shift while you start
+  the program, or start it with `--move`. A small file `BattleGear3Recomp.txt` in `%LOCALAPPDATA%` only notes the folder, so that a newer program
+  finds it. `--where` lists where everything is.
+- **Linux:** `~/.local/share/BattleGear3Recomp`.
+- **macOS:** `~/Library/Application Support/BattleGear3Recomp`.
+- **RecompLauncher** keeps it inside the game's own folder.
+
+On Linux and macOS, `BATTLE_GEAR_3_DATA` or `--data-dir` names another folder. Graphics drivers keep their own stores of finished graphics programs elsewhere.
+
+**Keys and controllers**
 
 - **Keyboard:** W A S D or the arrow keys drive and move through the menus, Space is the handbrake, C changes the view, Enter chooses, Escape goes back;
   holding Escape ends a race. The other keys are under F1, Keys. A `keys.ini` of an older version gets this layout only if no key was changed in it.
