@@ -21,6 +21,7 @@ import backend
 from build import EXE, ROOT
 import disc as discs
 import linux_tools
+import tidy
 import together
 import vectors
 
@@ -37,6 +38,13 @@ ROUTES = {"prepare": 6600}
 CLOCK = "1072915200"  # the time the route was recorded with, 1 January 2004
 QUIET = 5  # seconds without news before the setup reports the next step that is done
 RUNNER = "build/ps2run" + EXE
+
+
+NEED_TOOLS = 8  # exit code for the Windows program: bring back the tools that tidy.py took away, then start me again
+
+
+class ToolsGone(Exception):
+    pass
 
 
 class WrongDisc(ValueError):
@@ -143,6 +151,10 @@ class Log:
 
     def __exit__(self, kind, error, trace):
         sys.stdout = self.screen
+        if isinstance(error, ToolsGone):
+            self.file.close()
+            self.path.unlink()  # nothing failed; the setup begins once more
+            return
         if error:
             self.file.write(f"Error: {error}\n")
         self.file.close()
@@ -344,6 +356,24 @@ def runner_command(slot, program, image):
     return [str(slot / RUNNER), str(slot / "game" / program), "--disc", str(image), "--ntsc"]
 
 
+def clean(args, slot, command, compiler):
+    """Once for every finished setup. The game is ready already and stays so, whatever happens here."""
+    note = slot / "tidied.txt"
+    if note.exists():
+        return
+    print("Deleting what only the setup needed", flush=True)
+    gone = tidy.build_files(slot, backend.revision(), lambda: starts(slot, command, compiler))
+    if not gone:
+        print("The files of the build stay, because the game did not start without them", flush=True)
+    portable = args.data_dir / "cache/portable"
+    if os.name == "nt" and Path(compiler).resolve().is_relative_to(portable):  # the tools of the start program, not a compiler of the system
+        tidy.tools(portable, args.setup_dir / "downloads")
+    try:
+        note.write_text("done\n" if gone else "the files of the build are needed\n")
+    except OSError:
+        pass  # a full disk; the next start tries again
+
+
 def slot_for(base, elf):
     """The folder of the build that belongs to this game, this version and this compiler; None without a compiler."""
     compiler = shutil.which(os.environ.get("CXX", "clang++"))
@@ -394,9 +424,13 @@ def setup(args):
     program, image = discs.PROGRAM, args.disc
     if slot and installed(slot):
         print("Using the verified build", flush=True)
+        if not args.direct:
+            clean(args, slot, runner_command(slot, program, image), compiler)
         return slot, program, image, compiler
     if args.direct:
         raise RuntimeError("The game is not prepared yet, or its files changed; run --prepare")
+    if os.environ.get("BATTLE_GEAR_3_TOOLS") == "tidied":
+        raise ToolsGone
     if sys.platform == "linux":
         linux_tools.provide(base, lambda part, text: progress(0.01 + 0.02 * part, text))
         slot, compiler = slot_for(base, elf)
@@ -404,6 +438,9 @@ def setup(args):
         raise RuntimeError(f"This system lacks {', '.join(missing)}. The setup needs them to compile the game; the README says how to install them")
     progress(0.03, f"Reading {TITLE} {discs.SERIAL}")
     (slot / "ready.json").unlink(missing_ok=True)
+    (slot / "tidied.txt").unlink(missing_ok=True)
+    for rest in ("spare", "spent"):
+        shutil.rmtree(slot / rest, ignore_errors=True)
     progress(0.04, "Translating the game")
     with together.started([sys.executable, "-X", "utf8", "-B", ROOT / "tools/build.py", "--disc", image, "--work", slot, "--downloads", base / "downloads",
                            "--jobs", str(args.jobs), "--simd", args.cpu], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -424,6 +461,7 @@ def setup(args):
     for old in base.glob("*/ready.json"):  # an update leaves the former build unused
         if old.parent != slot and re.fullmatch("[0-9a-f]{20}", old.parent.name):
             shutil.rmtree(old.parent, ignore_errors=True)
+    clean(args, slot, runner_command(slot, program, image), compiler)
     return slot, program, image, compiler
 
 
@@ -506,6 +544,8 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except ToolsGone:
+        sys.exit(NEED_TOOLS)
     except WrongDisc as error:
         if "--prepare" in sys.argv:
             print(f"wrong-input game {error}", flush=True)

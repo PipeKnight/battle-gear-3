@@ -41,8 +41,8 @@ If the data folder's path has characters such as `:` `,` `[` in it, the tools go
 Later starts go straight to the game. If something fails, the newest file in the folder `logs` says why. A new version
 builds the game once more; memory card and keys stay. Keep the image where it is.
 
-**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the build tools and the compiled game. Deleting it
-removes the game. The program says at the start where it is.
+**The data folder** holds everything of the game: memory card, keys, quick saves, logs, the compiler and the compiled game. On Windows it takes about
+0.5 GB after the setup, which needs 2.5 GB free while it runs. Deleting the folder removes the game. The program says at the start where it is.
 
 - **Windows, from 1.0.3 on:** the first start asks for the folder, shows the free space of the drive and suggests `BattleGear3Recomp` beside the
   program. If you have played an older version, its folder stays in use: `%LOCALAPPDATA%\BattleGear3Recomp`. To move it, hold Shift while you start
