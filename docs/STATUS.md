@@ -693,6 +693,9 @@ Both come from my port of [The Fast and the Furious](https://github.com/PipeKnig
 - The choice of the folder: 47 checks passed under Wine 9.0 with a made-up program in place of the game: the first start, later starts, a newer program in another folder, starts with `--data-dir` as RecompLauncher
   makes them, an installation of an older version, moving on the same drive and to another one, and a move that is cut off. A move is refused while the game runs, also when everything that started it has ended.
 - On GitHub's Windows machine the same test passed, with folders that cannot be written to and CMake in a folder with brackets as well (f5b5494).
+- On GitHub's Windows machine two more tests passed (d1e40c4): the tools that the clean-up deleted were really downloaded again for a new setup, and a setup in a folder with brackets ran to its end with a made-up program.
+- The finished EXE of d1e40c4 under Wine set the real game up in a folder named "New place [2] Ł И" in 813 seconds, with 96 programs ready and 443 MB left after the clean-up. The next start loaded all 96 and ran 300 frames.
+- A setup that was interrupted in a folder with square brackets goes on now, although every start on Windows runs a copy of CMake of its own there: the build is configured again and the finished objects stay (aad61b9, from my Rumble Racing port). `tests/windows_brackets.py` breaks a build off twice.
 - The finished EXE of f5b5494 under Wine, with the real disc: a data folder with a memory card, keys and a quick save of older versions stayed in use in its old place. The setup took 11 minutes; 500 MB remained of it all, 375 of them
   for the compiler and Python. Moved to another drive into "New place [2]", the card, the keys and the quick save were unchanged, a second setup found the game ready, and it ran 300 frames with the software renderer.
   Under Wine, Python does not start when the output goes straight into a file; 1.0.2 does the same there. The download of the tools after a clean-up has not been tried.
@@ -704,3 +707,25 @@ Both come from my port of [The Fast and the Furious](https://github.com/PipeKnig
 1. Measure two cores at the game's own speed, in a window and above 1x.
 2. Decide what the 38 unsupported delay slots are, and compare the countdown and
    `R8.ADS` with another copy of the disc or PCSX2.
+
+## 30 December 2026: display settings in F1
+
+[f1-display-settings.patch](../patches/f1-display-settings.patch) is new and stands on its own, for all my ports; the same page is prepared for ps2nr. Not in a released version yet.
+
+- F1 has a page "Display settings" in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. The main menu keeps its length and with it the size of its letters. F11 works as before.
+- `keys.ini` keeps the choices as `window_size`, `vsync`, `less_lag` and `show_speed`. `PS2_WINDOW_SIZE`, `PS2_PRESENT_MODE` and `PS2_PICTURE_QUEUE` win over them, and the page then says so. A value that cannot be read is named in the log and left in the file. Without a choice the game starts as before.
+- VSync off is the mode Immediate. "On" is the mode that the game picks itself, Mailbox where the system offers it, else Fifo; `--vsync on` stays Fifo.
+- `ps2displaysettingstest` checks the values, their order and the texts of the lines; the package check runs it.
+- In a window on a virtual screen with an NVIDIA RTX 4000 SFF Ada, with real keys and a small program of my own: VSync changed three times and the mode with it, once through WebGPU and once through SDL; VSync, less input lag and show speed were kept; the next start had the saved mode; a mode and a queue set at the start won over the file, and F1 left them alone; the window went from 960x720 to 1280x960 and 800x600, opened at 800x600 the next time, and a saved size larger than the screen was left out.
+- With the real game from a saved race on the same card, less input lag on and off: quick save, quick load, full screen, the picture look, the menu, a hidden window and quitting, without a hang. With the software renderer the machine ends in the same state after 240 frames with two, one and no waiting pictures.
+- Not tried: a real Windows PC, a Mac, a screen that offers Mailbox.
+
+**Less input lag** is a choice and off at first. The game lets up to two finished lists of drawing work wait for the drawing thread; with the setting none waits. Measured on a busy server with an NVIDIA card, where drawing was slower than the game:
+
+| Waiting pictures | From the key to the changed picture | Speed with the picture of a race |
+|---|---|---|
+| 2, as before | 326 ms | 7.0 pictures a second |
+| 1 | 266 ms | 6.2 |
+| 0, less input lag | 171 ms | 6.2 |
+
+The delay was measured with a small program of my own at about 16 pictures a second, three runs each; the speed from two or three runs each. A computer that runs the game at full speed was not measured yet; there the drawing should keep up, and little should wait in either case.
