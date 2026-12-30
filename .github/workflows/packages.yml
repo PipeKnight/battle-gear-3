@@ -1,4 +1,5 @@
 name: Packages
+# Branch lag-test only: one Windows job that measures the delay from a key to the picture. Not for main.
 # No game data is needed or used.
 on:
   workflow_dispatch:
@@ -32,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # Free macOS 15 machines are scarce. As in my Tourist Trophy port (451f705), macOS 26 builds for macOS 15.
-        os: [windows-2022, ubuntu-24.04, "${{ inputs.macos_runner == 'macos-15' && 'macos-15' || 'macos-26' }}"]
+        os: [windows-2022]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
@@ -109,75 +110,35 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File local/check/support/portable.ps1 -Dir $tools
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "$tools\llvm-mingw\bin", "$tools\cmake\bin", "$tools\ninja", "$tools\python" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - name: Build and run the packaged runtime with a made-up program
-        run: python -B tools/check_package.py local/check/support
+      - name: Build the measuring program (no game data)
+        run: |
+          mkdir local/lag
+          python -B tests/input_lag.py --elf local/lag/LAG.ELF
+          python -B local/check/support/tools/build.py --elf local/lag/LAG.ELF --work local/lag/work --downloads local/check/downloads --jobs 4 --simd auto
+          mkdir local/InputLag
+          copy local/lag/work/build/ps2run.exe local/InputLag
+          copy local/lag/work/build/*.dll local/InputLag
+          copy tests/input_lag.py local/InputLag
+      - name: Measure from the key to the picture
+        shell: pwsh
+        run: |
+          function Files { Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA, $env:USERPROFILE\Documents -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike "$env:TEMP*" } | ForEach-Object FullName }
+          $before = @(Files)
+          $lag = { python -B local/InputLag/input_lag.py local/InputLag/ps2run.exe --seconds 10 @args; if ($LASTEXITCODE) { $script:bad = 1 } }
+          foreach ($round in 1, 2) {
+            foreach ($latch in "early", "late") { & $lag --set "PS2_PAD_LATCH=$latch" }
+            foreach ($mode in "mailbox", "fifo", "immediate") { foreach ($latch in "early", "late") { & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set "PS2_PRESENT_MODE=$mode" --set "PS2_PAD_LATCH=$latch" } }
+            foreach ($queue in 1, 0) { & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --set "PS2_PICTURE_QUEUE=$queue" }
+          }
+          foreach ($latency in 1, 3) { & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --set "PS2_FRAME_LATENCY=$latency" }
+          & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --fullscreen
+          & $lag --set PS2_GPU_SOFTWARE_ADAPTER=1 --set PS2_PRESENT_MODE=fifo --pal
+          "Files left outside the temporary folder:"
+          Compare-Object $before @(Files) | Where-Object SideIndicator -eq "=>" | ForEach-Object { $_.InputObject.Replace($env:USERPROFILE, "~") } | Select-Object -First 40
+          Get-Process ps2run -ErrorAction SilentlyContinue
+          exit [int]$bad
       - uses: actions/upload-artifact@v7
         with:
-          name: BattleGear3-${{ runner.os }}-${{ runner.arch }}
-          path: local/packages/*
-          if-no-files-found: error
-          compression-level: 0
+          name: InputLag-Windows-x64
+          path: local/InputLag/*
           retention-days: 14
-
-  compare:
-    needs: package
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: BattleGear3-*
-          path: local/artifacts
-      - run: python3 -B tools/check_artifacts.py local/artifacts
-
-  # Collects the files of a release and signs where they come from. It creates no release: that is done by hand from its result.
-  release:
-    if: inputs.version != '' && github.ref == 'refs/heads/main'
-    needs: compare
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      attestations: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: BattleGear3-*
-          path: artifacts
-      - name: Collect the files and their checksums
-        run: |
-          mkdir release
-          cat artifacts/*/SHA256SUMS | sort -k 2 > release/SHA256SUMS
-          find artifacts -type f ! -name SHA256SUMS -exec mv -n -t release {} +
-          cp "docs/RELEASE-$RELEASE_VERSION.md" notes.md
-          cd release
-          sha256sum --strict -c SHA256SUMS
-          test "$(ls | wc -l)" = "$(( $(wc -l < SHA256SUMS) + 1 ))"
-      - id: attestation
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
-        with:
-          subject-checksums: release/SHA256SUMS
-      - name: Verify the signature of every file
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUNDLE: ${{ steps.attestation.outputs.bundle-path }}
-        run: |
-          cp "$BUNDLE" release/provenance.jsonl
-          cut -c 67- release/SHA256SUMS | while read -r file; do
-            gh attestation verify "release/$file" --bundle release/provenance.jsonl --repo "$GITHUB_REPOSITORY" \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/packages.yml" --source-digest "$GITHUB_SHA"
-          done
-      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
-        with:
-          name: release-${{ inputs.version }}
-          path: |
-            release/*
-            notes.md
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
