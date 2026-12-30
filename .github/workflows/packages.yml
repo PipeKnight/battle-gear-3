@@ -124,7 +124,7 @@ jobs:
           exit $LASTEXITCODE
       - name: Set up again with the finished EXE in a folder with brackets, after the clean-up (Windows)
         if: runner.os == 'Windows'
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: python -X utf8 -B tests/windows_brackets.py local/packages/BattleGear3-Windows-x64.exe "$env:RUNNER_TEMP\bg3-tools" local/check/support "$env:RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:

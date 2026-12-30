@@ -7,6 +7,7 @@ import json
 import os
 import re
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -418,6 +419,34 @@ class Player(unittest.TestCase):
                 close()
             with desktop.playing(data, card):
                 pass
+
+    def test_an_interrupted_build_goes_on_with_another_cmake(self):
+        import build
+        with tempfile.TemporaryDirectory(prefix="build [2] ") as temp:
+            temp = Path(temp).resolve()
+            folder, source, old, now = temp / "build", temp / "src", temp / "old/cmake", temp / "now/cmake"
+            for file in (old, now):
+                file.parent.mkdir()
+                file.write_text("")
+
+            def left(used, made_from=source, names=("CMakeCache.txt", "a.obj", "build.ninja")):
+                shutil.rmtree(folder, ignore_errors=True)
+                folder.mkdir()
+                for name in names:
+                    (folder / name).write_text(f"CMAKE_COMMAND:INTERNAL={used.as_posix()}\nCMAKE_HOME_DIRECTORY:INTERNAL={made_from.as_posix()}\n")
+                with mock.patch.object(build.shutil, "which", return_value=str(now)):
+                    build.forget_old_places(folder, source)
+                return sorted(f.name for f in folder.iterdir()) if folder.exists() else None
+            whole = ["CMakeCache.txt", "a.obj", "build.ninja"]
+            self.assertEqual(left(now), whole)
+            self.assertEqual(left(now.parent / "../now/cmake"), whole)  # another name for the same file
+            self.assertEqual(left(old), ["a.obj"])  # still there, but not the one that runs now
+            old.unlink()
+            self.assertEqual(left(old), ["a.obj"])
+            self.assertEqual(left(now, names=whole[:2]), ["a.obj"])  # a compiler check that failed
+            self.assertEqual(left(now, names=whole[1:]), ["a.obj", "build.ninja"])
+            self.assertIsNone(left(now, temp / "another"))
+            build.forget_old_places(folder, source)  # nothing there yet
 
     def test_every_launcher_argument_is_known_to_both_entry_points(self):
         options = subprocess.check_output([sys.executable, "-B", ROOT / "tools/desktop.py", "--help"], text=True)
