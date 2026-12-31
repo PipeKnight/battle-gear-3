@@ -127,3 +127,4 @@ upstream-vu1-divide-inline.patch
 vu1-processor-cleanup.patch
 vu1-add-immediate-guard.patch
 f1-display-settings.patch
+stop-compilers.patch

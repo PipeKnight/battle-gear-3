@@ -109,6 +109,8 @@ saves private (`local/`).
   from the Racing Battle project.
 - The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project; the part for textures was added here.
 - The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
+- That the compilers end with the game ([stop-compilers.patch](patches/stop-compilers.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) and my port of WRC II Extreme.
+- The check of the launcher profile ([check_schema.py](tools/check_schema.py)) comes from the [Rumble Racing](https://github.com/PipeKnight/rumble-racing) project.
 - Ending the parts of the setup together with it ([together.py](tools/together.py)) comes from the [WRC 3](https://github.com/PipeKnight/wrc-3) project.
 - The build tools for Linux systems without any come from [conda-forge](https://conda-forge.org) and are installed with
   [micromamba](https://github.com/mamba-org/mamba). They are downloaded to the player's computer and are not part of this project's files; each

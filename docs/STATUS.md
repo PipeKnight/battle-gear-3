@@ -731,3 +731,27 @@ Both come from my port of [The Fast and the Furious](https://github.com/PipeKnig
 | 0, less input lag | 171 ms | 6.2 |
 
 The delay was measured with a small program of my own at about 16 pictures a second, three runs each; the speed from two or three runs each. A computer that runs the game at full speed was not measured yet; there the drawing should keep up, and little should wait in either case.
+
+## 31 December 2026: shared fixes for 1.0.3
+
+**Compilers end with the game** ([stop-compilers.patch](../patches/stop-compilers.patch), from my port of WRC II Extreme, 0c0f0b2). The game compiles vector programs that the setup did not know while it runs. On Linux and
+macOS these compilers went on after the game was closed. Now they end with it, also after a crash. The patch also stops them as soon as the window is closed, on every system: in WRC II Extreme a game that waited for one stayed in memory for minutes. Here it ended within four seconds before and after.
+
+I tried it with the real game on Linux, in a window with the software Vulkan driver and with no vector program prepared, so that three compilers were at work:
+
+| End of the game | Compilers left a second later, before | Now |
+|---|---|---|
+| Window closed | 3 | 0 |
+| Window closed, with a copy of the log | 3 | 0 |
+| Ended by force | 3 | 0 |
+| Crash, with a copy of the log | 3 | 0 |
+
+`ps2exitcompilerstest` checks the same without the game; the package check runs it on all three systems, where Windows has nothing to check. Not tried: macOS with the game.
+
+**The places of smaller texture levels** (a shared fault, found with Tokyo Xtreme Racer 3) do not matter here. In five recorded drives, two time attacks, two Quick Races and a Main Race, the game drew 1.34 billion textured shapes and
+never used a smaller level. The patch is left out.
+
+**Vector programs behind empty instructions**, which the search in WRC 1 missed: this disc has none.
+
+**A clean-up that was ended by force** left a small temporary folder beside the game. The next clean-up now deletes it (from WRC II Extreme, 96eb32c). The AppImage is now compared with the files it was made from, and its tools come from releases that do not change
+(from Rumble Racing, 6940504).
