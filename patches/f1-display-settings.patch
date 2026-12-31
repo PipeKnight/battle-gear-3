@@ -452,7 +452,7 @@ index 186825d..5e057d0 100644
      int keys_shown_ = 0;       // lines the last drawing showed
      bool pad_page_ = false;
 diff --git a/host/window.cpp b/host/window.cpp
-index b1701c3..9fb53a8 100644
+index b1701c3..32a84c2 100644
 --- a/host/window.cpp
 +++ b/host/window.cpp
 @@ -199,6 +199,10 @@ bool g_sharp_locked = false;
@@ -632,7 +632,15 @@ index b1701c3..9fb53a8 100644
      const auto extent = ps2::render_extent::read();
      if (!extent.empty()) {
          g_speed_title += "  |  " + extent;
-@@ -2430,6 +2544,18 @@ bool open_window(bool fullscreen) {
+@@ -2422,6 +2536,7 @@ bool open_window(bool fullscreen) {
+             if (word == keymap::look_word(i) || word == std::to_string(i)) g_look = i, g_look_forced = true;
+         if (!g_look_forced) std::fprintf(stderr, "[video] PS2_LOOK=%s is not crisp, crisp_edges, soft, soft_edges, sharp, sharp_edges, clear_motion or 0 to 6, ignored\n", word.c_str());
+     }
++    g_lag_locked = !ps2::os::env("PS2_PICTURE_QUEUE").empty();  // before the keys are read: they set the queue unless it is locked
+     load_keys();
+     // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else 1. It is read
+     // when the graphics start (run_window, after this), so setting it here is in time.
+@@ -2430,6 +2545,16 @@ bool open_window(bool fullscreen) {
          ps2::os::set_env("PS2_SCALE", std::to_string(g_keys.scale));
          std::fprintf(stderr, "[video] resolution %dx from %s (scale = %d)\n", g_keys.scale, g_keys_path.c_str(), g_keys.scale);
      }
@@ -642,8 +650,6 @@ index b1701c3..9fb53a8 100644
 +        ps2::os::set_env("PS2_PRESENT_MODE", mode);
 +        SDL_SetHint(SDL_HINT_RENDER_VSYNC, display_settings::tears(mode) ? "0" : "1");
 +    }
-+    g_lag_locked = !ps2::os::env("PS2_PICTURE_QUEUE").empty();
-+    if (!g_lag_locked) ps2::set_picture_queue(display_settings::picture_queue(g_keys.display.less_lag));
 +    g_size_locked = !ps2::os::env("PS2_WINDOW_SIZE").empty();
 +    SDL_Rect screen{};
 +    if (SDL_GetDisplayUsableBounds(0, &screen) != 0) screen = {};
@@ -801,14 +807,17 @@ index b112c64..8ffbffb 100644
  Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms);
  double gpu_busy_ms();
 diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
-index f4177d7..b4c84d5 100644
+index f4177d7..eddbad9 100644
 --- a/runtime/src/system.cpp
 +++ b/runtime/src/system.cpp
-@@ -1417,6 +1417,8 @@ void run_vu_thread() {
+@@ -1417,6 +1417,11 @@ void run_vu_thread() {
      }
  }
  void post_present() { gs::post_present(); }
-+void set_picture_queue(int waiting) { gs::picture_queue() = static_cast<std::uint32_t>(std::clamp(waiting, 0, 2)); }
++void set_picture_queue(int waiting) {
++    const auto now = static_cast<std::uint32_t>(std::clamp(waiting, 0, 2));
++    if (gs::picture_queue().exchange(now) != now) std::fprintf(stderr, "[gs] pictures that may wait to be drawn: %u from now on\n", now);
++}
 +int picture_queue() { return static_cast<int>(gs::picture_queue().load()); }
  std::uint32_t picture_frame() { return gs::present_frame(); }
  
