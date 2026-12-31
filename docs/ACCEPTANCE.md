@@ -1,6 +1,6 @@
 # Open checks
 
-The current version is 1.0.1. Nothing here is accepted yet. [STATUS.md](STATUS.md) records what was observed.
+The current version is 1.0.2. Nothing here is accepted yet. [STATUS.md](STATUS.md) records what was observed.
 
 | Check | Pass condition |
 | --- | --- |

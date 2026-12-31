@@ -246,7 +246,7 @@ the unpacked package and my disc:
   visible fault. The memory card stayed unchanged.
 - The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
 
-**Version 1.0.2**, checked on 29 December 2026 with the finished files of db4a81a; not released yet:
+**Version 1.0.2**, published on 31 December 2026 from 0774b1e. Checked on 29 December with the finished files of db4a81a:
 
 - All six checksums match. The files hold what the commit holds. Against 1.0.1 only the start scripts, two tools, the version and the runtime sources of the six changed or new patches differ. The Mac app was compared from the ZIP; the DMG was not
   opened, and neither was started on a Mac outside GitHub's machine.
@@ -532,7 +532,7 @@ renderer without drawing, median of six runs of each on a busy server:
 - Every VU0 call was also compared with the interpreter: 3,910,309 at the race start and 373,518 on the way to the card, no difference, on all three types. The test of the arithmetic alone passes on them as well.
 - Most computers have AVX2 and gain nothing. How much smoother the game feels on an older one was not measured.
 
-**Less work for the vector unit** (for version 1.0.2, not released yet): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
+**Less work for the vector unit** (from 1.0.2): five patches from the Racing Battle project (80c466e) stand at the end of `patches/order.txt`. The vector programs round toward zero, as the console does, and the processor
 itself cleans up tiny numbers, so most of the checks around each result are no longer needed. Three are later MIT changes of ps2-native-recomp, two come from The Fast and the Furious and WRC 3. In
 [upstream-vu1-jump-flags.patch](../patches/upstream-vu1-jump-flags.patch) only the place is another one here, and its test case defines a helper that this version lacks. Million instructions a picture, whole game on one thread, software renderer
 without drawing:
@@ -561,7 +561,7 @@ Windows 11 PC, 1 of 1, 2 of 2 and 2 of 2 programs went on with the former start 
 When the setup or the game ends by itself, the EXE lets go of the rest first (from R: Racing Evolution, be22391): F1 can open `keys.ini` in the player's editor, which would otherwise be closed with unsaved text. The setup's own job
 ([tools/together.py](../tools/together.py)) could do the same if the game was played in the same go as the setup; up to 1.0.2 it still can, and `let_go()` now prevents it. Both were tested on Windows 11 with a made-up editor, with and without the fix.
 
-**Setup that keeps talking, second start, closed setup** (for version 1.0.2, not released yet):
+**Setup that keeps talking, second start, closed setup** (from 1.0.2):
 
 - The setup showed one fixed line while it compiled the vector programs and played the race unseen, and another one while it built the translator. It now counts the programs and the pictures of the race (after Initial D Special Stage, 7733ea5) and
   reports every finished step of the compiler after five seconds without news (after R: Racing Evolution). A complete setup from an empty folder with two compile jobs on a busy server took 888 seconds; the longest time without news was 29 seconds,
@@ -572,7 +572,7 @@ When the setup or the game ends by itself, the EXE lets go of the rest first (fr
 - When the setup is ended by force, its compilers end too ([tools/together.py](../tools/together.py) from the WRC project, e7a758f; Ninja gives each compiler a process group of its own). Ended while it compiled and while it prepared the vector
   programs, on Linux: nothing was left after half a second, and the next setup finished. On Windows, ending only the EXE is not covered; the setup behind it can go on.
 
-**Shaders of unused scales with the old compiler** (for version 1.0.2, not released yet): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
+**Shaders of unused scales with the old compiler** (from 1.0.2): where Direct3D 12 uses FXC, the start no longer prepares the shaders of the other scales, unless `PS2_PREWARM_ULTRA=1` asks for it. Not in the files of 1.0.1.
 
 I changed the scale in the F1 menu during a race, from 1x to 2x, 3x, 4x, 1x and 3x, once as usual and once with `PS2_PREWARM_STANDARD=0`, which leaves the other scales out in the same way. This was Vulkan on Linux, one run each on a busy server, where the game drew only about 13 pictures a second in both runs:
 
