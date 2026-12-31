@@ -246,6 +246,19 @@ the unpacked package and my disc:
   visible fault. The memory card stayed unchanged.
 - The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
 
+**Version 1.0.3**, checked on 31 December 2026 with the finished files of 6e910fd, before they were published:
+
+- All six checksums match. The files hold what the commit holds; only the line ends of one licence notice differ. The Mac app was not started outside GitHub's machine.
+- In an empty home folder, without a usable graphics card, the setup and a start with every choice of the launcher, VSync among them, took 1428 seconds on a busy server, with 96 vector programs ready. 110 pictures from power-on into a race match the reference.
+- A folder that the published 1.0.2 had set up, with a card, changed keys, a settings file and a quick save, was updated in 915 seconds. All of these files stayed byte for byte the same and the old build was removed. The quick save goes on in both versions
+  with the same game timing and seven equal pictures.
+- In the window, on an NVIDIA card with real key presses: the quick save of 1.0.2 loaded in both folders; accelerating, steering, braking, the view, the F1 menu and the end of the race by Escape worked, a changed key accelerated, and a second start filled
+  the screen. On the page "Display settings" VSync, less input lag and show speed changed at once and were kept. The server was busy and drew 3 to 17 pictures a second, so this says nothing about speed.
+- The real game from the quick save through WebGPU on the same card, less input lag on and off: quick save, quick load, full screen, a hidden window and quitting, without a hang.
+- The finished EXE, under Wine: it accepts the disc and refuses two other games and a file without a disc. In a folder named "New place [2] Ł И" it set the real game up in 676 seconds, deleted what only the setup needed, which left 443 MB and no temporary folder,
+  and started the game for 300 frames.
+- GitHub's machines passed the package check on all three systems.
+
 **Version 1.0.2**, published on 31 December 2026 from 0774b1e. Checked on 29 December with the finished files of db4a81a:
 
 - All six checksums match. The files hold what the commit holds. Against 1.0.1 only the start scripts, two tools, the version and the runtime sources of the six changed or new patches differ. The Mac app was compared from the ZIP; the DMG was not
@@ -720,7 +733,7 @@ Both come from my port of [The Fast and the Furious](https://github.com/PipeKnig
 - The queue set at the start did not win at first: with a saved `less_lag = on` the game ran without waiting pictures all the same. The Fast and the Furious and Bomberman Kart found it; my test had only looked at the file. It is repaired, the log now names a changed queue, and the test reads it there.
 - With the real game from a saved race, less input lag on and off: quick save, quick load, full screen, the picture look, the menu, a hidden window and quitting, without a hang. On the NVIDIA card the pictures reached the window through SDL. Through WebGPU, the usual way, the same passed with a Vulkan driver that draws on the processor, at one to two pictures a second. Since then each test checks in the log which way it took. The keys of the page passed there too, with Mailbox and Immediate.
 - With the software renderer the machine ends in the same state after 320 frames with two, one and no waiting pictures.
-- Not tried: a real Windows PC, a Mac, a real screen that offers Mailbox, and the real game with less input lag through WebGPU on a real card.
+- Not tried: a real Windows PC, a Mac, and a real screen that offers Mailbox. The real game with less input lag through WebGPU on a real card came later, with the finished files of 1.0.3, see above.
 
 **Less input lag** is a choice and off at first. The game lets up to two finished lists of drawing work wait for the drawing thread; with the setting none waits. Measured on a busy server with an NVIDIA card, where drawing was slower than the game:
 
