@@ -246,7 +246,7 @@ the unpacked package and my disc:
   visible fault. The memory card stayed unchanged.
 - The setup in an empty folder ran with a package from the same program sources (df2c7df), see "Linux without build tools" below.
 
-**Version 1.0.3**, checked on 31 December 2026 with the finished files of 6e910fd, before they were published:
+**Version 1.0.3**, published on 31 December 2026 from 6e910fd. Checked on the same day with the finished files:
 
 - All six checksums match. The files hold what the commit holds; only the line ends of one licence notice differ. The Mac app was not started outside GitHub's machine.
 - In an empty home folder, without a usable graphics card, the setup and a start with every choice of the launcher, VSync among them, took 1428 seconds on a busy server, with 96 vector programs ready. 110 pictures from power-on into a race match the reference.
@@ -701,7 +701,7 @@ Checked on 30 December with the finished files of 2730c84, which replace those o
 
 ## 30 December 2026: a folder of the player's choice on Windows, and less left after the setup
 
-Both come from my port of [The Fast and the Furious](https://github.com/PipeKnight/the-fast-and-the-furious). Not in a released version yet, and the game itself has not run with them on a real Windows.
+Both come from my port of [The Fast and the Furious](https://github.com/PipeKnight/the-fast-and-the-furious). Released with 1.0.3. The game itself has not run with them on a real Windows.
 
 - The choice of the folder: 47 checks passed under Wine 9.0 with a made-up program in place of the game: the first start, later starts, a newer program in another folder, starts with `--data-dir` as RecompLauncher
   makes them, an installation of an older version, moving on the same drive and to another one, and a move that is cut off. A move is refused while the game runs, also when everything that started it has ended.
@@ -723,7 +723,7 @@ Both come from my port of [The Fast and the Furious](https://github.com/PipeKnig
 
 ## 30 December 2026: display settings in F1
 
-[f1-display-settings.patch](../patches/f1-display-settings.patch) is new and stands on its own, for all my ports; the same page is prepared for ps2nr. Not in a released version yet.
+[f1-display-settings.patch](../patches/f1-display-settings.patch) is new and stands on its own, for all my ports; ps2nr has the same page. Released with 1.0.3.
 
 - F1 has a page "Display settings" in the place of the line "Full screen": full screen, window size, VSync, less input lag, show speed. The main menu keeps its length and with it the size of its letters. F11 works as before.
 - `keys.ini` keeps the choices as `window_size`, `vsync`, `less_lag` and `show_speed`. `PS2_WINDOW_SIZE`, `PS2_PRESENT_MODE` and `PS2_PICTURE_QUEUE` win over them, and the page then says so. A value that cannot be read is named in the log and left in the file. Without a choice the game starts as before.
