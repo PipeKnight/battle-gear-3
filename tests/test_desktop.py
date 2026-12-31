@@ -155,6 +155,8 @@ class Input(unittest.TestCase):
             (slot / "build").mkdir(parents=True)
             (slot / desktop.RUNNER).write_text("game")
             (slot / "build/build.ninja").write_text("old")
+            (slot / "tmplz5xp7ww").mkdir()  # of a clean-up that was ended by force
+            (slot / "tmplz5xp7ww/misses.txt").write_text("")
             (slot / "ready.json").write_text(json.dumps({desktop.RUNNER: desktop.digest(slot / desktop.RUNNER)}))
             args = argparse.Namespace(disc=temp / "disc.iso", data_dir=temp, setup_dir=temp / "setup", direct=False, jobs=1, cpu="auto", api="software")
             with mock.patch.object(desktop, "slot_for", lambda *a: (slot, sys.executable)), mock.patch.object(desktop.discs, "Disc"), mock.patch.object(desktop.discs, "known"), \
@@ -162,6 +164,7 @@ class Input(unittest.TestCase):
                     mock.patch.object(desktop, "starts", return_value=True) as starts, mock.patch.dict(os.environ, {"BATTLE_GEAR_3_TOOLS": "tidied"}):
                 desktop.setup(args)
                 self.assertFalse((slot / "build/build.ninja").exists())
+                self.assertEqual(list(slot.glob("tmp*")), [])
                 desktop.setup(args)
                 self.assertEqual(starts.call_count, 1)
                 (slot / desktop.RUNNER).write_text("changed")
@@ -198,6 +201,74 @@ class Program(unittest.TestCase):
     def test_only_the_known_program_is_accepted(self):
         with self.assertRaisesRegex(ValueError, "another version.*found SLPM-65434, version 9.99, program [0-9a-f]{12}, 104 bytes"):
             disc.known(b"\x7fELF" + bytes(100), "9.99")
+
+
+class Sources(unittest.TestCase):
+    def test_patches_say_which_files_are_new(self):
+        """git apply, as the build uses it, refuses a new file that a section with a git header calls an old one. The program "patch" does not, so a try with it proves nothing."""
+        for name in (ROOT / "patches/order.txt").read_text().splitlines():
+            old, git = "", False
+            for line in (ROOT / "patches" / name).read_text(encoding="utf-8").splitlines():
+                if line.startswith("diff "):
+                    git = line.startswith("diff --git ")
+                elif line.startswith("--- "):
+                    old = line.split()[1]
+                elif git and line.startswith("@@ -0,0 "):
+                    self.assertEqual(old, "/dev/null", name)
+
+    def test_every_file_that_the_workflow_names_is_in_git(self):
+        named = set()
+        for file in (ROOT / ".github/workflows").glob("*.yml"):
+            named |= set(re.findall(r"(?<![\w./\\-])(?:(?:tests|tools|packaging|patches|docs)/[\w./-]*\.\w+|recomplauncher\.json|LICENSE)\b", file.read_text(encoding="utf-8")))
+        self.assertTrue({"tools/package.py", "recomplauncher.json"} <= named)
+        try:
+            known = subprocess.run(["git", "-C", ROOT, "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("not a checkout")
+        self.assertEqual(sorted(named - set(known)), [])
+
+    def test_the_tests_for_windows_find_every_name_they_use(self):
+        """They run on Windows only, so a missing name would show there first. Each is loaded here, and what it takes from this project's modules has to be there."""
+        files = sorted((ROOT / "tests").glob("windows_*.py"))
+        self.assertGreater(len(files), 2)
+        code = "import runpy,sys"
+        if os.name != "nt":  # stand-ins for what only Windows has; subprocess has to be loaded before them
+            code += ",ctypes,subprocess;from unittest import mock;ctypes.WinDLL=ctypes.windll=mock.MagicMock();ctypes.WINFUNCTYPE=ctypes.CFUNCTYPE;sys.modules['msvcrt']=mock.MagicMock()"
+        code += ";runpy.run_path(sys.argv[1],run_name='loaded')"
+        own = {path.stem for folder in ("tests", "tools") for path in (ROOT / folder).glob("*.py")}
+        for path in files:
+            with self.subTest(path.name), mock.patch.object(sys, "path", [str(ROOT / "tests"), str(ROOT / "tools"), *sys.path]):
+                done = subprocess.run([sys.executable, "-B", "-c", code, path], env=dict(os.environ, SystemRoot=os.environ.get("SystemRoot", "C:/Windows")), stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr[-600:])
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                taken = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names} & own
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in taken:
+                        self.assertTrue(hasattr(__import__(node.value.id), node.attr), f"line {node.lineno}: {node.value.id}.{node.attr}")
+                    if isinstance(node, ast.ImportFrom) and node.module in own:
+                        for alias in node.names:
+                            self.assertTrue(hasattr(__import__(node.module), alias.name), f"line {node.lineno}: {node.module}.{alias.name}")
+
+    def test_a_package_is_compared_with_what_it_was_made_from(self):
+        import package
+        with tempfile.TemporaryDirectory() as temp:
+            one, two = Path(temp) / "one", Path(temp) / "two"
+            for folder in (one, two):
+                (folder / "usr/share").mkdir(parents=True)
+                for name in ("AppRun", "usr/share/a.txt", "usr/share/b.txt"):
+                    (folder / name).write_text(name)
+                if os.name != "nt":  # Windows asks for a special right to make a link
+                    (folder / "link").symlink_to("usr/share/a.txt")
+            self.assertEqual(package.different(one, two), [])
+            (one / "usr/share/b.txt").write_text("other")
+            (two / "usr/more").write_text("")
+            expected = ["usr/more", "usr/share/b.txt"]
+            if os.name != "nt":
+                (one / "link").unlink()
+                (one / "link").write_text("AppRun")  # a file in the place of a link
+                (two / "AppRun").chmod(0o755)
+                expected = ["AppRun", "link", *expected]
+            self.assertEqual(package.different(one, two), expected)
 
 
 class Player(unittest.TestCase):
