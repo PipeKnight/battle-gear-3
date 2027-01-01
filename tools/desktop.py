@@ -483,6 +483,8 @@ def play(args, slot, program, image, compiler):
         env.update(PS2_AUTO_SCALE="0", PS2_SCALE="1", PS2_NO_VU_THREAD="1", PS2_HW_CHECK_THREADS="0", PS2_VU_LIVE_JOBS="1")
     elif args.scale:
         env.update(PS2_SCALE="2" if args.scale == "auto" else args.scale, PS2_AUTO_SCALE="1" if args.scale == "auto" else "0")
+    if os.environ.get("PS2_DISC_BESIDE") in ("0", "1"):
+        env["PS2_DISC_BESIDE"] = os.environ["PS2_DISC_BESIDE"]  # 0: read the disc image on the game's own thread again
     command = [*runner_command(slot, program, image), "--game-dir", str(data), "--quick-dir", str(data),
                "--fullscreen" if args.fullscreen else "--window"]
     if not args.no_card:
