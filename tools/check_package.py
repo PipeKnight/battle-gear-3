@@ -109,8 +109,8 @@ def main():
             print(f"Package: {name}: exit {code}", *(seen if extra else [line for line in seen if "adapter" in line or " on " in line or "software renderer" in line]), sep="\n  ")
             if not extra and (code or "[peek] 00101000: 00005AA5" not in text):
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
-        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2vuroundtest", "ps2vucleanuptest"], check=True)
-        for test in ("ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest"):
+        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2vuroundtest", "ps2vucleanuptest"], check=True)
+        for test in ("ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest"):
             subprocess.run([work / f"build/{test}{desktop.EXE}"], cwd=work, check=True, timeout=120)
         subprocess.run([work / f"build/ps2discbesidetest{desktop.EXE}", "late"], cwd=work, check=True, timeout=240)  # as on a busy computer
         subprocess.run([work / ("build/ps2fieldmotiontest" + desktop.EXE)], cwd=work, check=True, timeout=120)

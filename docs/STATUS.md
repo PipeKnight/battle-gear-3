@@ -810,6 +810,10 @@ Starts with options, those of RecompLauncher among them, never show it and do no
 `packaging/StartWindow.cs` is the file of my [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) port (7babe47), unchanged; `Launcher.cs` hands it the names and the list of settings. It offers only what `tools/desktop.py` knows, which a unit test checks. This port has no
 switch for 16:9, so the window has none. `tests/windows_folder.py` uses the window as a player would, and the package run keeps a picture of it. The C# compiler of Windows accepts the program. **Not tried yet:** the window itself; the Windows job of the package run is its first test.
 
+**Auto for the resolution waits for the compiler** ([auto-compiling.patch](../patches/auto-compiling.patch), from my TOCA Race Driver 3 port). Auto starts at 2x and goes to 1x if the graphics card is too slow. Vector programs that are still being compiled run in a slow way,
+and Auto took that for a slow card and stayed at 1x until the game was closed. Now such pictures do not count. Here the setup prepares all 96 programs that are known, so this mostly helps where it could not finish them. The limit, 200 slow calls a picture,
+was measured in TOCA Race Driver 3 only. `ps2autoscaletest` checks the rule without the game; the package check runs it on all three systems. Not tried with this game.
+
 ## Before the next version
 
 The draft of its text is [RELEASE-1.0.4.md](RELEASE-1.0.4.md). `NEXT` in `tools/package.py` is still 1.0.3. What the real disc has to show, first without a graphics card:
