@@ -781,7 +781,20 @@ A player's report on my port of Tokyo Xtreme Racer Zero led to three questions f
 missing, the game waits as before, so it sees the same as without the patch. It is on in a window; `PS2_DISC_BESIDE=0` switches it off. It is the final form of [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b), which took the place of
 an earlier one from Rumble Racing (d843fe9) the same day. [slow-second-parts.patch](../patches/slow-second-parts.patch) names in the log what a slow second waited for, the disc among it; it comes from my other ports.
 
-**Measured with the earlier form, not yet repeated with the final one:** from power-on with a memory card and no key pressed (logos, opening film, title, the next film), 10,800 pictures, every 120th compared, with a made-up slow disk. Times are for reads that held the game for 150 ms or more:
+**With the final form and the real disc** (1 January 2027, the Linux package of 73a2d1a, drawn by the processor, no window). Pictures every 120th, the race of the second row every 360th; sound is the output of the sound chip. Every compared picture, all compared sound
+and the game timing are equal. "The earlier build" is 1.0.3 with the earlier form of this patch, switched off:
+
+| Input | Reader | Disk | Pictures | Sound | Reads that held the game 150 ms or more |
+|---|---|---|---|---|---|
+| Power-on into a race, 5,800 pictures | off and on | quick | 48 of 48, also against [quick-race.sha256](../tests/quick-race.sha256) | equal | 0 |
+| Recorded Quick Race from its saved state | off and on | quick | 9 of 9; 11 of 11 against the earlier build | equal (off against on) | 0 |
+| Power-on into a race | off | every 10th read 0.4 s late | 48 of 48 | equal | 58, together 23 s |
+| Power-on into a race | on | every 10th read 0.4 s late | 48 of 48 | equal | 35 to 36, together 13 to 14 s |
+| Logos, opening film, title, next film, 10,800 pictures | on | every 10th read 0.4 s late | 90 of 90 against the earlier build | not compared | 20, together 8 s |
+
+So the reader changes nothing that the game sees. It helps most in films; on the way through the menus many reads go to a new place, and the first one there still waits.
+
+**Measured before with the earlier form:** from power-on with a memory card and no key pressed (logos, opening film, title, the next film), 10,800 pictures, every 120th compared, with a made-up slow disk. Times are for reads that held the game for 150 ms or more:
 
 | Disk | Patch | Same pictures | Reads that held the game | Together |
 |---|---|---|---|---|
@@ -794,8 +807,7 @@ an earlier one from Rumble Racing (d843fe9) the same day. [slow-second-parts.pat
 My time limit ended the last three runs shortly before the end. An earlier form of the patch told the game "not yet" when a read came late; with it the opening film stopped at its first picture for good, so it is not used.
 The server was busy and the game ran below full speed, which gives the reading thread more time than on a quick computer. In a window on the busy server the patch switched itself on and the game ran, but only 15 seconds of the game passed, too few to show a gain.
 
-The package check runs `ps2discbesidetest` on all three systems, once plain and once as on a busy computer (`late`), and `ps2secondpartstest`; they passed (b0c9c95, 297e463). Neither needs the game. **Still to do with the final form:** the recorded inputs with the real disc, pictures
-and sound compared with the reader on and off. Not tried either: a real sleeping hard disk, and the game with this patch on Windows or macOS. The first read at a new place, and a pause longer than what was read ahead, still hold the game up.
+The package check runs `ps2discbesidetest` on all three systems, once plain and once as on a busy computer (`late`), and `ps2secondpartstest`; they passed (b0c9c95, 297e463). Neither needs the game. Not tried: a real sleeping hard disk, and the game with this patch on Windows or macOS. The first read at a new place, and a pause longer than what was read ahead, still hold the game up.
 
 **A slow computer no longer loses its setup to a time limit.** Up to 1.0.3 the setup ended the unseen race after one hour in all, even if it was still moving; the game then compiled the missing vector programs while playing. Now every new picture,
 vector program or line in the log counts, and only an hour without any of them ends it. The short test starts at the end of the setup follow the same rule, with ten minutes for the game and three for the graphics card. Found in my Tourist Trophy
@@ -808,7 +820,7 @@ Started without options, the Windows program now shows one window instead of the
 Starts with options, those of RecompLauncher among them, never show it and do not read `start.txt`.
 
 `packaging/StartWindow.cs` is the file of my [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) port (7babe47), unchanged; `Launcher.cs` hands it the names and the list of settings. It offers only what `tools/desktop.py` knows, which a unit test checks. This port has no
-switch for 16:9, so the window has none. `tests/windows_folder.py` uses the window as a player would, and the package run keeps a picture of it. The C# compiler of Windows accepts the program. **Not tried yet:** the window itself; the Windows job of the package run is its first test.
+switch for 16:9, so the window has none. `tests/windows_folder.py` uses the window as a player would, and the package run keeps a picture of it. The Windows job of the package run passed with 73a2d1a, and the picture shows every text whole. Not tried: the window with the real game behind it.
 
 **Auto for the resolution waits for the compiler** ([auto-compiling.patch](../patches/auto-compiling.patch), from my TOCA Race Driver 3 port). Auto starts at 2x and goes to 1x if the graphics card is too slow. Vector programs that are still being compiled run in a slow way,
 and Auto took that for a slow card and stayed at 1x until the game was closed. Now such pictures do not count. Here the setup prepares all 96 programs that are known, so this mostly helps where it could not finish them. The limit, 200 slow calls a picture,
@@ -816,13 +828,13 @@ was measured in TOCA Race Driver 3 only. `ps2autoscaletest` checks the rule with
 
 ## Before the next version
 
-The draft of its text is [RELEASE-1.0.4.md](RELEASE-1.0.4.md). `NEXT` in `tools/package.py` is still 1.0.3. What the real disc has to show, first without a graphics card:
+The draft of its text is [RELEASE-1.0.4.md](RELEASE-1.0.4.md). `NEXT` in `tools/package.py` is still 1.0.3. What the real disc has to show, first without a graphics card. **The first three rows passed on 1 January 2027** with the package of 73a2d1a; a version that changes more has to repeat them:
 
 | Check | Passed when |
 |---|---|
-| Recorded inputs: power-on into a race (5,800 pictures) and the recorded race (from its saved state to picture 6,600), disc image read beside the game and not | Every compared picture and the sound chip's output are equal, and the race equals its older sums |
-| The same way from power-on with every 10th read 0.4 s late | Pictures and sound equal; fewer reads hold the game up than without the patch |
-| Setup from an empty folder with the finished Linux package | 96 vector programs ready, the next start loads all of them, the files of the build are gone |
+| Recorded inputs: power-on into a race (5,800 pictures) and the recorded race (from its saved state to picture 6,600), disc image read beside the game and not | **Passed.** Every compared picture and the sound chip's output are equal, and the race equals that of the earlier build |
+| The same way from power-on with every 10th read 0.4 s late | **Passed.** Pictures and sound equal; fewer reads hold the game up than without the patch |
+| Setup from an empty folder with the finished Linux package | **Passed** in 677 seconds with four compile jobs: 96 vector programs ready, the next start loads all of them, the files of the build are gone, 55 MB are left |
 | A start with every choice of RecompLauncher and of the start window | Each one starts; pictures equal where the choice does not change them |
 | Update of a folder that the published 1.0.3 set up | Memory card, changed keys, settings and a quick save stay byte for byte; the quick save goes on with the same game timing |
 | The finished EXE under Wine: start window, folder, setup, second start | The chosen settings reach the game, and the second start finds it ready; a wrong disc is refused in the window |

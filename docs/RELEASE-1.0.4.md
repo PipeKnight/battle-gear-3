@@ -46,14 +46,15 @@ Main Race asks once for the Entry ID and Password printed in the game's manual.
 
 **I have not played this version by hand.** Without the game, on GitHub's machines:
 
-- **The start window,** on Windows with a made-up program in place of the game: the choices reach the game and are kept, a missing or wrong image is named, the window can be switched off and brought back, and closing it changes nothing. TO CHECK: the package run of the commit that is released.
+- **The start window,** on Windows with a made-up program in place of the game: the choices reach the game and are kept, a missing or wrong image is named, the window can be switched off and brought back, and closing it changes nothing. TO CHECK: once more with the package run of the commit that is released.
 - **Reading the disc image beside the game,** on Windows, Linux and macOS with a made-up disk: the bytes are right, and the game's side sees the same as without it, also with a slow disk and on a busy computer.
 - **The setup's time limit,** with a made-up program and clock: a race of two hours passes, and one that stands still is ended an hour after its last picture.
 
 With the real disc:
 
-- TO CHECK: my recorded way from power-on into a race, and a recorded race, with the disc image read beside the game and without: the same pictures and the same sound data, also with a slow disk.
-- TO CHECK: a setup from an empty folder, and a start with every choice of RecompLauncher and of the start window.
+- **The disc image read beside the game,** on Linux, drawn by the processor and without a window: my recorded way from power-on into a race and a recorded race give the same pictures, the same sound data and the same game timing as without it. With a made-up disk that answers every tenth read 0.4 seconds late, the pictures stay the same through the opening film too. On the way into the race the disk then held the game up 36 instead of 58 times; through the films it was 20 times, where an earlier measurement without the change counted 418.
+- **A setup from an empty folder,** on Linux without a graphics card: it finished in 11 minutes, and the next start found all 96 vector programs.
+- TO CHECK: a start with every choice of RecompLauncher and of the start window.
 - TO CHECK: the update from 1.0.3; memory card, keys, settings and a quick save stay the same.
 - TO CHECK: the finished Windows program under Wine sets the game up and starts it with settings chosen in the start window.
 
