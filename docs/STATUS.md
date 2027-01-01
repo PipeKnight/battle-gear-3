@@ -777,10 +777,11 @@ A player's report on my port of Tokyo Xtreme Racer Zero led to three questions f
 - **Is the disc read on the game's own thread?** Yes, up to 1.0.3. While a slow or sleeping disk does not answer, picture and sound stand still. That concerns films and loading: in 160 seconds of a Quick Race the game did not read the disc once.
 - **Dark shapes on roads,** a rounding fault in the vector unit's ERCPR: this game does not use that instruction, neither in its program nor in five saved states.
 
-[disc-beside.patch](../patches/disc-beside.patch) reads the image on a thread of its own, up to 4 MB ahead where the game reads on in a row. If something is still missing, the game waits as before, so it sees the same as without the patch.
-It is on in a window; `PS2_DISC_BESIDE=0` switches it off. [slow-second-parts.patch](../patches/slow-second-parts.patch) names in the log what a slow second waited for, the disc among it. Both come from my other ports; this form of the first is from Rumble Racing (d843fe9).
+[disc-beside.patch](../patches/disc-beside.patch) reads the image on a thread of its own and stays ahead where the game reads on in a row: by as much as the row is long already, 4 MB at most, for up to four rows side by side. If something is still
+missing, the game waits as before, so it sees the same as without the patch. It is on in a window; `PS2_DISC_BESIDE=0` switches it off. It is the final form of [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b), which took the place of
+an earlier one from Rumble Racing (d843fe9) the same day. [slow-second-parts.patch](../patches/slow-second-parts.patch) names in the log what a slow second waited for, the disc among it; it comes from my other ports.
 
-From power-on with a memory card and no key pressed (logos, opening film, title, the next film), 10,800 pictures, every 120th compared, with a made-up slow disk. Times are for reads that held the game for 150 ms or more:
+**Measured with the earlier form, not yet repeated with the final one:** from power-on with a memory card and no key pressed (logos, opening film, title, the next film), 10,800 pictures, every 120th compared, with a made-up slow disk. Times are for reads that held the game for 150 ms or more:
 
 | Disk | Patch | Same pictures | Reads that held the game | Together |
 |---|---|---|---|---|
@@ -791,6 +792,7 @@ From power-on with a memory card and no key pressed (logos, opening film, title,
 | every 20th read 1.5 s late | on | 88 of 88 | 24 | 31 s |
 
 My time limit ended the last three runs shortly before the end. An earlier form of the patch told the game "not yet" when a read came late; with it the opening film stopped at its first picture for good, so it is not used.
-The server was busy and the game ran below full speed, which gives the reading thread more time than on a quick computer. Reads at the program start, and files that the I/O processor opens by name, still run on the game's thread.
-In a window on the busy server the patch switched itself on and the game ran, but only 15 seconds of the game passed, too few to show a gain. `ps2discbesidetest` (the form of Kaido Battle 2, 52c1a74) and `ps2secondpartstest` pass on Linux; the package check
-runs them on all three systems. Not tried: a real sleeping hard disk, and the game with this patch on Windows or macOS.
+The server was busy and the game ran below full speed, which gives the reading thread more time than on a quick computer. In a window on the busy server the patch switched itself on and the game ran, but only 15 seconds of the game passed, too few to show a gain.
+
+The package check runs `ps2discbesidetest` on all three systems, once plain and once as on a busy computer (`late`), and `ps2secondpartstest`. Neither needs the game. **Still to do with the final form:** the recorded inputs with the real disc, pictures
+and sound compared with the reader on and off. Not tried either: a real sleeping hard disk, and the game with this patch on Windows or macOS. The first read at a new place, and a pause longer than what was read ahead, still hold the game up.

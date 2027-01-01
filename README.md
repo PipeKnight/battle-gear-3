@@ -110,7 +110,7 @@ saves private (`local/`).
 - The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project; the part for textures was added here.
 - The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
 - That the compilers end with the game ([stop-compilers.patch](patches/stop-compilers.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) and my port of WRC II Extreme.
-- That the disc image is read beside the game ([disc-beside.patch](patches/disc-beside.patch)) and that the log names what a slow second waited for
+- That the disc image is read beside the game ([disc-beside.patch](patches/disc-beside.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b). That the log names what a slow second waited for
   ([slow-second-parts.patch](patches/slow-second-parts.patch)) comes from my ports of Tokyo Xtreme Racer Zero, The Fast and the Furious, Kaido Battle 2 and Rumble Racing.
 - The check of the launcher profile ([check_schema.py](tools/check_schema.py)) comes from the [Rumble Racing](https://github.com/PipeKnight/rumble-racing) project.
 - Ending the parts of the setup together with it ([together.py](tools/together.py)) comes from the [WRC 3](https://github.com/PipeKnight/wrc-3) project.

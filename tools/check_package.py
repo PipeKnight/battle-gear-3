@@ -112,6 +112,7 @@ def main():
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2vuroundtest", "ps2vucleanuptest"], check=True)
         for test in ("ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest"):
             subprocess.run([work / f"build/{test}{desktop.EXE}"], cwd=work, check=True, timeout=120)
+        subprocess.run([work / f"build/ps2discbesidetest{desktop.EXE}", "late"], cwd=work, check=True, timeout=240)  # as on a busy computer
         subprocess.run([work / ("build/ps2fieldmotiontest" + desktop.EXE)], cwd=work, check=True, timeout=120)
         subprocess.run([work / ("build/ps2startsdltest" + desktop.EXE)], cwd=work, check=True, timeout=120)
         subprocess.run([work / ("build/ps2frameclocktest" + desktop.EXE)], cwd=work, check=True, timeout=120)
