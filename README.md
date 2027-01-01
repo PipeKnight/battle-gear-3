@@ -34,11 +34,12 @@ gh attestation verify BattleGear3-Windows-x64.exe --repo PipeKnight/battle-gear-
 
 ## Playing
 
-Start it and choose your disc image. The first start builds the game, which takes several minutes and about 210 MB, on
+Start it and choose your disc image. On Windows one window asks for it, together with full screen, resolution, VSync, controls and graphics interface (from the version after 1.0.3 on).
+Switched off, it comes back with `--settings` or Ctrl held at the start; "As set in the F1 menu" leaves a choice to the game's own menu. The first start builds the game, which takes several minutes and about 210 MB, on
 Windows about 1 GB more for the build tools. A Linux system without Clang, CMake, Ninja and the SDL2 development files, such as
 SteamOS, downloads 320 MB of build tools into the data folder; they take 1.5 GB there and change nothing in the system.
 If the data folder's path has characters such as `:` `,` `[` in it, the tools go to `~/.local/share/game-build-tools` instead, because CMake cannot work from such a place.
-Later starts go straight to the game. If something fails, the newest file in the folder `logs` says why. A new version
+Later starts build nothing. If something fails, the newest file in the folder `logs` says why. A new version
 builds the game once more; memory card and keys stay. Keep the image where it is.
 
 **The data folder** holds everything of the game: memory card, keys, quick saves, logs, the compiler and the compiled game. On Windows it takes about
@@ -110,6 +111,7 @@ saves private (`local/`).
 - The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project; the part for textures was added here.
 - The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
 - That the compilers end with the game ([stop-compilers.patch](patches/stop-compilers.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) and my port of WRC II Extreme.
+- The start window of the Windows program ([StartWindow.cs](packaging/StartWindow.cs)) comes from my port of [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) (7babe47) and was first in that of WRC: Rally Evolved.
 - That the disc image is read beside the game ([disc-beside.patch](patches/disc-beside.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b). That the log names what a slow second waited for
   ([slow-second-parts.patch](patches/slow-second-parts.patch)) comes from my ports of Tokyo Xtreme Racer Zero, The Fast and the Furious, Kaido Battle 2 and Rumble Racing.
 - The check of the launcher profile ([check_schema.py](tools/check_schema.py)) comes from the [Rumble Racing](https://github.com/PipeKnight/rumble-racing) project.

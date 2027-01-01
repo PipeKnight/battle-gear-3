@@ -794,9 +794,33 @@ an earlier one from Rumble Racing (d843fe9) the same day. [slow-second-parts.pat
 My time limit ended the last three runs shortly before the end. An earlier form of the patch told the game "not yet" when a read came late; with it the opening film stopped at its first picture for good, so it is not used.
 The server was busy and the game ran below full speed, which gives the reading thread more time than on a quick computer. In a window on the busy server the patch switched itself on and the game ran, but only 15 seconds of the game passed, too few to show a gain.
 
-The package check runs `ps2discbesidetest` on all three systems, once plain and once as on a busy computer (`late`), and `ps2secondpartstest`. Neither needs the game. **Still to do with the final form:** the recorded inputs with the real disc, pictures
+The package check runs `ps2discbesidetest` on all three systems, once plain and once as on a busy computer (`late`), and `ps2secondpartstest`; they passed (b0c9c95, 297e463). Neither needs the game. **Still to do with the final form:** the recorded inputs with the real disc, pictures
 and sound compared with the reader on and off. Not tried either: a real sleeping hard disk, and the game with this patch on Windows or macOS. The first read at a new place, and a pause longer than what was read ahead, still hold the game up.
 
 **A slow computer no longer loses its setup to a time limit.** Up to 1.0.3 the setup ended the unseen race after one hour in all, even if it was still moving; the game then compiled the missing vector programs while playing. Now every new picture,
 vector program or line in the log counts, and only an hour without any of them ends it. The short test starts at the end of the setup follow the same rule, with ten minutes for the game and three for the graphics card. Found in my Tourist Trophy
 port. Checked with a made-up runner and clock: a race of two hours passes, one that stands still is ended an hour after its last picture. Not tried on a computer that is really that slow.
+
+## 1 January 2027: a start window on Windows (branch next, not released)
+
+Started without options, the Windows program now shows one window instead of the choice of a file: disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them in `start.txt` in the game's folder.
+"As set in the F1 menu" gives no option, so the choice in the game's menu counts. It can be switched off; `--settings` or Ctrl held at the start brings it back. An image that is not there or is another game is named in the window, which stays open.
+Starts with options, those of RecompLauncher among them, never show it and do not read `start.txt`.
+
+`packaging/StartWindow.cs` is the file of my [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) port (7babe47), unchanged; `Launcher.cs` hands it the names and the list of settings. It offers only what `tools/desktop.py` knows, which a unit test checks. This port has no
+switch for 16:9, so the window has none. `tests/windows_folder.py` uses the window as a player would, and the package run keeps a picture of it. The C# compiler of Windows accepts the program. **Not tried yet:** the window itself; the Windows job of the package run is its first test.
+
+## Before the next version
+
+The draft of its text is [RELEASE-1.0.4.md](RELEASE-1.0.4.md). `NEXT` in `tools/package.py` is still 1.0.3. What the real disc has to show, first without a graphics card:
+
+| Check | Passed when |
+|---|---|
+| Recorded inputs: power-on into a race (5,800 pictures) and the recorded race (from its saved state to picture 6,600), disc image read beside the game and not | Every compared picture and the sound chip's output are equal, and the race equals its older sums |
+| The same way from power-on with every 10th read 0.4 s late | Pictures and sound equal; fewer reads hold the game up than without the patch |
+| Setup from an empty folder with the finished Linux package | 96 vector programs ready, the next start loads all of them, the files of the build are gone |
+| A start with every choice of RecompLauncher and of the start window | Each one starts; pictures equal where the choice does not change them |
+| Update of a folder that the published 1.0.3 set up | Memory card, changed keys, settings and a quick save stay byte for byte; the quick save goes on with the same game timing |
+| The finished EXE under Wine: start window, folder, setup, second start | The chosen settings reach the game, and the second start finds it ready; a wrong disc is refused in the window |
+
+These need a graphics card or a Windows PC, and are not repeated if they cannot be done: the game in a window with real key presses, changing the scale while driving, and the speed. The patches since 1.0.3 measure the drawing of the picture but do not change it.
