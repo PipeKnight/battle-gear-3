@@ -354,6 +354,59 @@ class Player(unittest.TestCase):
                 desktop.watch([sys.executable, "-c", "import time; time.sleep(60)"], None, log, lambda: None, timeout=1)
             self.assertLess(time.monotonic() - start, 20)
 
+    def test_pictures_count_as_progress(self):
+        """A slow computer needs more than two hours for the unseen race and is not stopped; a race that stands still is, an hour after its last picture.
+        The runner and the clock are made up. The log says nothing meanwhile, as when all vector programs are there already."""
+        for last in (6600, 1000):
+            clock = [0.0]
+
+            class Runner:
+                def __init__(self, command, log):
+                    self.command, self.log, self.returncode, self.asked = [str(c) for c in command], log, None, 0
+
+                def option(self, name):
+                    return self.command[self.command.index(name) + 1]
+
+                def poll(self):
+                    return self.returncode
+
+                def wait(self, timeout):
+                    frames = int(self.option("--frames"))
+                    if frames > 1:
+                        clock[0] += 55.5  # two looks for each picture
+                        self.asked += 1
+                        number = self.asked // 2 * 100
+                        if number <= last and not self.asked % 2:
+                            (Path(self.option("--frames-dir")) / f"frame_{number:06d}.ppm").write_text("")
+                        if number < frames:
+                            raise subprocess.TimeoutExpired(self.command, timeout)
+                    self.log.write(b"[vu-live +9.1s] 5 new vector programs compiled in 9.0 s (5 with jump targets), switched in\n" if frames > 1 else
+                                   b"[vu-live +0.0s] loaded 5 compiled vector programs from 2 files in vu\n")
+                    self.log.write(f"[ee] stopped after {frames} frames, 5 cycles: frame limit reached\n".encode())
+                    self.log.flush()
+                    self.returncode = 0
+                    return 0
+
+            @contextlib.contextmanager
+            def started(command, stdout, **options):
+                yield Runner(command, stdout)
+
+            with self.subTest(last), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, \
+                    mock.patch("vectors.images", return_value=[("0_0000.bin", b"")]), mock.patch.object(desktop.together, "started", started), \
+                    mock.patch.object(desktop.time, "monotonic", lambda: clock[0]):
+                if last == 6600:
+                    desktop.warm(Path(temp), ["runner"], "clang++", b"")
+                    self.assertIn("5 vector programs ready", said.getvalue())
+                    self.assertGreater(clock[0], 7300)
+                else:
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        desktop.warm(Path(temp), ["runner"], "clang++", b"")
+                    self.assertTrue(3600 < clock[0] - 1110 < 3720, clock[0])
+
+    def test_lines_in_the_log_count_as_progress(self):
+        with tempfile.TemporaryDirectory() as temp, (Path(temp) / "log").open("wb") as log:
+            desktop.watch([sys.executable, "-c", "import time\nfor n in range(7): print(n, flush=True); time.sleep(1)"], None, log, lambda: None, timeout=4)
+
     def test_every_tool_starts_with_the_portable_python(self):
         """The portable Python for Windows does not look for modules beside a script; -I does the same here.
         -S leaves out added packages, which players do not have. --help must work without them and without other programs."""

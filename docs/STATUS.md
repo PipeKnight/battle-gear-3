@@ -796,3 +796,7 @@ The server was busy and the game ran below full speed, which gives the reading t
 
 The package check runs `ps2discbesidetest` on all three systems, once plain and once as on a busy computer (`late`), and `ps2secondpartstest`. Neither needs the game. **Still to do with the final form:** the recorded inputs with the real disc, pictures
 and sound compared with the reader on and off. Not tried either: a real sleeping hard disk, and the game with this patch on Windows or macOS. The first read at a new place, and a pause longer than what was read ahead, still hold the game up.
+
+**A slow computer no longer loses its setup to a time limit.** Up to 1.0.3 the setup ended the unseen race after one hour in all, even if it was still moving; the game then compiled the missing vector programs while playing. Now every new picture,
+vector program or line in the log counts, and only an hour without any of them ends it. The short test starts at the end of the setup follow the same rule, with ten minutes for the game and three for the graphics card. Found in my Tourist Trophy
+port. Checked with a made-up runner and clock: a race of two hours passes, one that stands still is ended an hour after its last picture. Not tried on a computer that is really that slow.
