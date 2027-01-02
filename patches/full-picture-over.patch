@@ -531,10 +531,10 @@ index 0000000..cdc5182
 +}
 diff --git a/tests/tall_picture.cpp b/tests/tall_picture.cpp
 new file mode 100644
-index 0000000..8ae7902
+index 0000000..e3b6da9
 --- /dev/null
 +++ b/tests/tall_picture.cpp
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,198 @@
 +// PS2_FULL_PICTURE_OVER (gs/tall_picture.hpp) with a made-up game: it draws 448 lines, every other picture half a line higher, shrinks them into one of two fields of 224 lines
 +// and draws a sign and a line over the field. The window has to show the whole picture with the sign on it, the same in following pictures, and the field buffer has to hold
 +// the same, shrunk. A game that does not clear its picture, or draws a body with depth over the field, has to look as without the setting. No game data. Runs with the
@@ -616,7 +616,7 @@ index 0000000..8ae7902
 +    if (gs::display(s.rgba, s.w, s.h) && s.w) s.scale = s.w / 512;
 +    return s;
 +}
-+// A field has one of two lines of the sign, at every inner resolution; the whole picture has all 16
++// At 1x a field has one of two lines of the sign; the whole picture has all 16. Above 1x PS2_SQUEEZED_ART gives a field all of them too.
 +bool is_field(const Seen &s) {
 +    if (s.rgba.empty()) return false;
 +    int lines = 0;
@@ -707,9 +707,11 @@ index 0000000..8ae7902
 +            run(6, {});
 +        }
 +    };
++    const Seen full = now, field = without({});
++    check(differ(field, full) != 0, "the field looks different from the whole picture");
 +    const auto same = [&](const Seen &s, const Seen &as, const std::string &what) {
 +        const std::size_t d = differ(s, as);
-+        check(is_field(as) && d == 0, what + ": the field is shown, as without the setting, " + std::to_string(d) + " pixels differ");
++        check(differ(as, full) != 0 && d == 0, what + ": the field is shown, as without the setting, " + std::to_string(d) + " pixels differ");
 +    };
 +    Game game;
 +    game.body = true;
@@ -719,7 +721,8 @@ index 0000000..8ae7902
 +    const auto body = [&](const Seen &s) { return (s.rgba[static_cast<std::size_t>(195 * k) * s.w + 160 * static_cast<std::size_t>(k)] >> 16 & 255u) == 255u; };
 +    check(body(now), "the first picture with a body with depth over the field has the body");
 +    same(run(3, game), as, "a body with depth");
-+    check(is_field(run(6, {})), "the field stays for a while");
++    const std::size_t stays = differ(run(6, {}), field);
++    check(stays == 0, "the field stays for a while, " + std::to_string(stays) + " pixels differ");
 +    for (int i = 0; i < 130; ++i) gs::present();  // pictures of the display go by
 +    whole(run(6, {}), "a while later");
 +    game = {}, game.clears = false;
