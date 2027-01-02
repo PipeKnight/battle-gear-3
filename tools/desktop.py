@@ -4,6 +4,7 @@ The first start (or --prepare) translates and compiles the game, then plays the 
 compiled before the player needs it. Later starts verify the files and go straight to the game."""
 import argparse
 from contextlib import contextmanager, suppress
+import contextlib
 import hashlib
 import json
 import os
@@ -317,11 +318,21 @@ def warm(slot, command, compiler, program, jobs=2):
     print(f"{programs} vector programs ready{left}", flush=True)
 
 
+@contextlib.contextmanager
+def scratch(folder):
+    """A folder for the time being. What cannot be deleted at once stays. tempfile does this only since Python 3.10, and Apple's tools bring 3.9."""
+    place = tempfile.mkdtemp(dir=folder)
+    try:
+        yield place
+    finally:
+        shutil.rmtree(place, ignore_errors=True)
+
+
 def starts(slot, command, compiler):
     """Whether the built game runs at all: one picture with the software renderer."""
     log = slot / "warm-start.log"
     try:
-        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+        with scratch(slot) as temp, log.open("wb") as stream:
             watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--frames", "1"],
                   environment(slot, compiler, "software"), stream, lambda: None, timeout=600)
     except (OSError, subprocess.SubprocessError):
@@ -351,7 +362,7 @@ def warm_card(slot, command, compiler, api="auto"):
         env["PS2_SDL_RENDERER"] = "1"  # SDL has no Metal window without a screen; the card's programs are made all the same
     log = slot / "warm-card.log"
     try:
-        with tempfile.TemporaryDirectory(dir=slot, ignore_cleanup_errors=True) as temp, log.open("wb") as stream:
+        with scratch(slot) as temp, log.open("wb") as stream:
             watch([*command, "--game-dir", temp, "--quick-dir", temp, "--no-record", "--misses", Path(temp) / "misses.txt", "--window",
                    "--frames", "2"], env, stream, lambda: None, timeout=180)
         text = log.read_text(errors="replace")

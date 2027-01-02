@@ -41,7 +41,7 @@ def scan(gt4, tool, elf, entries, work):
     translate(tool, elf, work / "baseline")
     found = addresses(entries) | set(seeds.collect(elf, work / "baseline")["candidates"])
     notes = [line for line in entries.read_text().splitlines() if line.startswith("#")]
-    entries.write_text("\n".join([*notes, *(f"0x{pc:08X}" for pc in sorted(found))]) + "\n", newline="\n")
+    entries.write_bytes(("\n".join([*notes, *(f"0x{pc:08X}" for pc in sorted(found))]) + "\n").encode())  # write_text(newline=) needs Python 3.10
     print(f"{len(found)} addresses in {entries}")
 
 
@@ -64,7 +64,7 @@ def main():
         plain = None
         if args.entries:
             plain = Path(temp) / "entries.txt"
-            plain.write_text("".join(f"0x{pc:08X}\n" for pc in sorted(addresses(args.entries))), encoding="ascii", newline="\n")
+            plain.write_bytes("".join(f"0x{pc:08X}\n" for pc in sorted(addresses(args.entries))).encode("ascii"))
         staged = Path(temp) / "generated"
         translate(args.translator, args.elf, staged, plain)
         units = sorted(staged.glob("unit_*.cpp"))
