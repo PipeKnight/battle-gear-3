@@ -2,6 +2,7 @@
 ### Changes since 1.0.3
 
 - **Windows: a start window.** Started without options, the program now shows one window with your disc image, full screen, resolution, VSync, controls and graphics interface. It remembers them. "As set in the F1 menu" leaves a choice to the game's own menu. An image that is missing or belongs to another game is named in the window. You can switch the window off; hold Ctrl while you start the program, or start it with `--settings`, and it comes back.
+- **Steering wheels can be set up without a launch option.** F6 did nothing when the game was started with a double-click. Now F6, the start window and RecompLauncher all lead to the *Steering wheel* layout, and the game names a wheel that is plugged in. With that layout F6 opens a page that asks for steering, pedals, gears, handbrake and the menu buttons one after the other, or for a single one. Before, the gears could not be set at all. I have tried this with made-up wheels only. Force feedback is not there yet.
 - **A slow or sleeping disk stops the game less often.** Films and loading read the disc image, and until now picture and sound stood still while the disk did not answer. The image is now read beside the game, and ahead where the game reads on in a row. A disk that sleeps for longer than that, or the first read at a new place, can still hold the game up.
 - **The setup no longer gives up on a slow computer that is still working.** Before, it ended the preparation of the vector programs after one hour in all, and the game compiled the rest while you played, which can stutter. Now only an hour without any progress ends it.
 - **Auto for the resolution no longer takes the compiler for a slow graphics card.** While parts of the game were still being compiled, Auto could go from 2x to 1x and stay there until you closed the game. Such moments no longer count. I have tried the rule without the game only.
@@ -38,7 +39,7 @@ Setup compiles the game on your computer and prepares the first race. This can t
 
 The game has no pause in a race: holding Start ends it after a countdown. F1 holds the game.
 
-On a controller the classic layout is the default: Cross accelerates and Square brakes, or the right stick up and down. With `--controls racing-triggers` the right trigger accelerates and the left trigger brakes. Both are analog; the gears of a manual gearbox are then on Select with a shoulder button. A wheel layout is available with `--controls wheel`; its pedals are analog too. Keep the key pattern in the game's options at A, its default: in other patterns the keys and triggers can do something else.
+On a controller the classic layout is the default: Cross accelerates and Square brakes, or the right stick up and down. With `--controls racing-triggers` the right trigger accelerates and the left trigger brakes. Both are analog; the gears of a manual gearbox are then on Select with a shoulder button. For a steering wheel press F6; its pedals are analog too. Keep the key pattern in the game's options at A, its default: in other patterns the keys and triggers can do something else.
 
 Main Race asks once for the Entry ID and Password printed in the game's manual.
 

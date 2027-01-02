@@ -66,6 +66,9 @@ On Linux and macOS, `BATTLE_GEAR_3_DATA` or `--data-dir` names another folder. G
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers are analog: the
   car follows how far they are pressed. Keep the game's key pattern at A, its default; in other patterns the triggers can steer or
   swap accelerator and brake.
+- **Steering wheel** (from the version after 1.0.3 on): press F6. If the controller layout is another one, F6 opens the line where you choose *Steering wheel* for the next start; the start window and RecompLauncher offer it, too. After that start
+  F6 opens the page *Steering wheel*: it asks for steering, pedals, gears, handbrake and the buttons for the menus one after the other, or for a single line. Enter asks, Space skips, Delete empties a line. What you set up stands in `wheel.ini` in the data folder.
+  Up to 1.0.3 F6 worked only after a start with `--controls wheel`, asked for a few PS2 buttons in the window's title and left out the gears. There is no force feedback. Keep the game's key pattern at A here, too.
 - `--help` lists every option.
 
 ## Developing (Linux x64)
@@ -111,6 +114,7 @@ saves private (`local/`).
 - The change to slow uploads ([host-uploads.patch](patches/host-uploads.patch)) comes from the Racing Battle project; the part for textures was added here.
 - The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
 - That the compilers end with the game ([stop-compilers.patch](patches/stop-compilers.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) and my port of WRC II Extreme.
+- The page for steering wheels ([wheel-page.patch](patches/wheel-page.patch)) comes from my port of [Enthusia Professional Racing](https://github.com/PipeKnight/enthusia-professional-racing) (1a9b4eb).
 - The start window of the Windows program ([StartWindow.cs](packaging/StartWindow.cs)) comes from my port of [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) (7babe47) and was first in that of WRC: Rally Evolved.
 - That *Auto* for the resolution waits for the compiler ([auto-compiling.patch](patches/auto-compiling.patch)) comes from my port of TOCA Race Driver 3 (61414bf) by way of WRC II Extreme.
 - That the disc image is read beside the game ([disc-beside.patch](patches/disc-beside.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b). That the log names what a slow second waited for

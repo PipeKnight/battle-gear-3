@@ -38,8 +38,10 @@
     {
       "id": "controller-layout", "label": "Controller layout", "in": "args",
       "choices": [
+        {"label": "As set in the game's F1 menu", "args": []},
         {"label": "Classic", "args": ["--controls", "classic"]},
-        {"label": "Racing triggers", "args": ["--controls", "racing-triggers"]}
+        {"label": "Racing triggers", "args": ["--controls", "racing-triggers"]},
+        {"label": "Steering wheel", "args": ["--controls", "wheel"]}
       ]
     },
     {

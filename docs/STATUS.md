@@ -826,6 +826,23 @@ switch for 16:9, so the window has none. `tests/windows_folder.py` uses the wind
 and Auto took that for a slow card and stayed at 1x until the game was closed. Now such pictures do not count. Here the setup prepares all 96 programs that are known, so this mostly helps where it could not finish them. The limit, 200 slow calls a picture,
 was measured in TOCA Race Driver 3 only. `ps2autoscaletest` checks the rule without the game; the package check runs it on all three systems. Not tried with this game.
 
+## 2 January 2027: steering wheels (branch next, not released)
+
+A player reported ([issue 3](https://github.com/PipeKnight/battle-gear-3/issues/3)) that F6 does not let a wheel be set up when the EXE is started. That is right for every version up to 1.0.3: the key was looked at only with `--controls wheel`, a plain start never has that
+option, and nothing said so. RecompLauncher did not offer the layout either. With the option the steps stood in the window's title, asked for L1, R1, Circle, Cross and Start and left out L2 and R2, which are the gears here.
+
+[wheel-page.patch](../patches/wheel-page.patch) is the page *Steering wheel* of my Enthusia Professional Racing port (1a9b4eb). Without the wheel layout F6 now opens F1, *Settings for the next start*, at the controller layout. The choice goes into `keys.ini`; `--controls` wins over it, and between the
+start window and the game the later choice counts. The page has 15 lines for this game (`WHEEL` in `tools/desktop.py`), named for key pattern A. The pedals still move the right stick. This game does not tell the engine when the player drives, so a line always does its button.
+
+| Test, no wheel and no game needed | Result |
+|---|---|
+| `ps2wheelpagetest`: many kinds of made-up wheels and pedals, among them ones that never rest or hold a button down | 48 checks, 0 failed |
+| `ps2padtest` with the wheel layout: general lines and this game's, pedals as buttons and on the right stick | 77, 70, 74 and 67 checks, 0 failed |
+| `ps2startsettingstest` | 0 failed |
+| Unit tests: which choice counts, and that the older one in `keys.ini` is replaced | passed |
+
+Not tried: a real wheel. Force feedback is not there; the disc has Logitech's wheel driver (`LGDEV.IRX`), which the game's own forces would come through.
+
 ## Before the next version
 
 The draft of its text is [RELEASE-1.0.4.md](RELEASE-1.0.4.md). `NEXT` in `tools/package.py` is still 1.0.3. What the real disc has to show, first without a graphics card. **The first three rows passed on 1 January 2027** with the package of 73a2d1a; a version that changes more has to repeat them:

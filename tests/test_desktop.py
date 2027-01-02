@@ -63,7 +63,7 @@ class Input(unittest.TestCase):
             (slot / "game").mkdir()
             (slot / "game/TEST.ELF").write_bytes(b"made up")
             (slot / "made_up.py").write_text("print('translated')")
-            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", size=None, presentation="standard", vsync=None,
+            args = argparse.Namespace(data_dir=slot / "data", api="auto", controls="classic", window_controls=None, size=None, presentation="standard", vsync=None,
                                       scale=None, fullscreen=False, no_card=True, frames=None)
             game = [sys.executable, "-I", "-c", "print('the game runs')"]
 
@@ -82,6 +82,34 @@ class Input(unittest.TestCase):
                     with unusable_input() as code:
                         self.assertIn(code, (6, 50))
                         start()
+
+    def test_the_layout_follows_the_last_choice(self):
+        with tempfile.TemporaryDirectory() as temp:
+            keys = Path(temp) / "keys.ini"
+
+            def start(controls=None, window=None):
+                args = argparse.Namespace(data_dir=Path(temp), controls=controls, window_controls=window)
+                said = desktop.choose_layout(args).split("|")
+                self.assertEqual(said[:5], ["start_controls", "Controller layout", "classic=Classic", "racing-triggers=Triggers as pedals", "wheel=Steering wheel"])
+                return args.controls, said[5:]
+            self.assertEqual(start(), ("classic", ["@used=classic", "@next=classic"]))
+            self.assertEqual(start(window="wheel"), ("wheel", ["@used=wheel", "@next=wheel"]))
+            self.assertFalse(keys.exists())
+            keys.write_bytes(b"cross = Return\r\nstart_controls = wheel\r\n")  # as F6 in the game writes it
+            self.assertEqual(start(), ("wheel", ["@used=wheel", "@next=wheel"]))
+            self.assertEqual(start("classic"), ("classic", ["@used=classic", "@next=wheel", "@fixed"]))
+            self.assertEqual(start(window="racing-triggers")[0], "racing-triggers")  # the start window came later
+            self.assertEqual(keys.read_bytes(), b"cross = Return\r\nstart_controls = racing-triggers\r\n")
+            self.assertEqual(start()[0], "racing-triggers")
+            keys.write_bytes(b"start_controls = skates\n")
+            self.assertEqual(start()[0], "classic")
+
+    def test_the_wheels_lines_are_in_the_form_of_the_engine(self):
+        names, labels, buttons = zip(*desktop.WHEEL)
+        self.assertEqual((names[:2], buttons[:2]), (("gas", "brake"), (15, 16)))
+        self.assertEqual(len(set(names)), len(names))
+        self.assertTrue(all(len(label) <= 21 and not set("|;") & set(label) for label in labels))
+        self.assertTrue(all(1 <= button <= 16 for button in buttons))
 
     def test_the_builds_own_files_go_only_if_the_game_runs_without_them(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -591,8 +619,9 @@ class Player(unittest.TestCase):
         self.assertEqual(len(lists), 5)
         for setting in lists:
             choices = [(c + "|").split("|")[:2] for c in re.findall(r'"([^"]*)"', setting)[2:]]
-            self.assertEqual([options for _, options in choices].count(""), 1, setting)
-            self.assertEqual(choices[0][1], "", "the first choice is the one of a new player")
+            nothing = "--window-controls classic" if '"controls"' in setting else ""  # said, so that it can undo what F6 in the game chose
+            self.assertEqual([options for _, options in choices].count(nothing), 1, setting)
+            self.assertEqual(choices[0][1], nothing, "the first choice is the one of a new player")
             for name, options in choices:
                 with mock.patch.object(sys, "argv", ["desktop.py", "--inspect-disc", "--disc", "nothing.iso", *options.split()]), contextlib.redirect_stderr(io.StringIO()) as said:
                     try:  # a wrong option ends with 2, a missing image does not

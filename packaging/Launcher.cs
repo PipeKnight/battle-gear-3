@@ -163,14 +163,26 @@ class Launcher {
     }
 
     const string Settings = "start.txt";
+    static StartWindow.Setting controls;
     static readonly StartWindow window = new StartWindow(Title, "Your Battle Gear 3 disc image (Japan, SLPM-65434), .iso",
         "Press F1 while you play for everything else: quick saves, keys, the look of the picture and less input lag.\r\nThe game itself is in Japanese. Choose a race with Enter and go back with Backspace.", WrongDisc,
         new StartWindow.Setting("display", "Display", "Window", "Full screen|--fullscreen"),
         new StartWindow.Setting("resolution", "Resolution", "As set in the F1 menu", "Auto: 2x, and 1x if that is too slow|--scale auto", "1x, as on the PS2: the fastest|--scale 1",
             "2x|--scale 2", "3x|--scale 3", "4x, for strong graphics cards|--scale 4", "1x with fewer threads, for weak processors|--scale low-spec"),
         new StartWindow.Setting("vsync", "VSync", "As set in the F1 menu", "On: no tearing|--vsync on", "Off: less delay|--vsync off"),
-        new StartWindow.Setting("controls", "Controls", "Controller or keyboard", "Controller with the triggers as pedals|--controls racing-triggers", "Steering wheel and pedals|--controls wheel"),
+        controls = new StartWindow.Setting("controls", "Controls", "Controller or keyboard|--window-controls classic", "Controller with the triggers as pedals|--window-controls racing-triggers", "Steering wheel and pedals|--window-controls wheel"),
         new StartWindow.Setting("graphics", "Graphics", "Automatic", "Direct3D 12|--api dx12", "Vulkan|--api vulkan"));
+
+    // F1 and F6 in the game choose the controls for the next start, too, and write them into keys.ini. The window then shows that choice.
+    static void ControlsOfTheGame(string keys) {
+        if (!File.Exists(keys)) return;
+        foreach (string line in File.ReadAllLines(keys)) {
+            string[] parts = line.Split(new[] {'='}, 2);
+            if (parts.Length < 2 || !parts[0].Trim().Equals("start_controls", StringComparison.OrdinalIgnoreCase)) continue;
+            int at = Array.IndexOf(controls.Options, "--window-controls " + parts[1].Trim().ToLowerInvariant());
+            if (at >= 0) controls.Chosen = at;
+        }
+    }
 
     static string Option(List<string> args, string name) {
         int i = args.IndexOf(name);
@@ -224,6 +236,7 @@ class Launcher {
                 string remembered = data == null ? null : Path.Combine(data, "disc.txt");
                 string image = File.Exists(remembered) ? File.ReadAllText(remembered).Trim() : "";
                 if (data != null) window.Load(Path.Combine(data, Settings));
+                if (data != null) ControlsOfTheGame(Path.Combine(data, "keys.ini"));
                 if ((window.Always || asked || Control.ModifierKeys == Keys.Control || !File.Exists(image)) && !window.Show(ref image)) return 0;
                 args.AddRange(new[] {"--disc", image});
                 args.AddRange(window.Arguments());

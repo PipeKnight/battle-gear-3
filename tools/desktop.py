@@ -30,6 +30,12 @@ DATA = "BATTLE_GEAR_3_DATA"
 # Right stick positions of accelerator and brake, from the first that has an effect to the first with full effect (docs/STATUS.md). The
 # game reads Cross and Square as on and off only. Its default key pattern, A, has analog pedals on that stick; C, D, G and H steer with it.
 PEDALS = "79-49,177-207"
+# The controller layouts as F1 and F6 offer them for the next start. The choice stands in keys.ini.
+LAYOUTS = {"classic": "Classic", "racing-triggers": "Triggers as pedals", "wheel": "Steering wheel"}
+# The lines of the page "Steering wheel": name in wheel.ini, text, and the button of the game's key pattern A, numbered from 1 (Select) to 16 (Square).
+WHEEL = (("gas", "Accelerator", 15), ("brake", "Brake", 16), ("gear_up", "Gear up", 10), ("gear_down", "Gear down", 9), ("handbrake", "Handbrake", 12), ("view", "View", 1),
+         ("flash", "Flash the lights", 11), ("hazard", "Hazard lights", 13), ("start", "Start, held: end race", 4), ("choose", "Menus: choose", 14), ("back", "Menus: back", 15),
+         ("up", "Menus: up", 5), ("down", "Menus: down", 7), ("menu_left", "Menus: left", 8), ("menu_right", "Menus: right", 6))
 PAD_LIST = ROOT / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # button layouts of controllers that SDL does not know
 CARD = "BattleGear3.ps2"
 LIB = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
@@ -472,10 +478,30 @@ def setup(args):
     return slot, program, image, compiler
 
 
+def wheel_lines():
+    """WHEEL in the form of the engine, see host/wheel.hpp."""
+    return ";".join(f"{word}|{name}|{button}|" for word, name, button in WHEEL)
+
+
+def choose_layout(args):
+    """Settles args.controls and returns the line for the game's menu. --controls wins; then the start window; then keys.ini, where F1 and F6 write their choice."""
+    keys, line = args.data_dir / "keys.ini", rb"(?im)^([ \t]*start_controls[ \t]*=[ \t]*)([^\s#;]*)"
+    text = keys.read_bytes() if keys.is_file() else b""
+    found = [word.lower().decode("ascii", "replace") for _, word in re.findall(line, text)]
+    stored = found[-1] if found and found[-1] in LAYOUTS else None  # as in the game the last line of a name counts
+    if args.window_controls and found and stored != args.window_controls:  # chosen later than what stands there
+        keys.write_bytes(re.sub(line, lambda m: m[1] + args.window_controls.encode(), text))
+    following, fixed = args.window_controls or stored or "classic", args.controls is not None
+    args.controls = args.controls or following
+    return "|".join(["start_controls", "Controller layout", *(f"{word}={name}" for word, name in LAYOUTS.items()), f"@used={args.controls}", f"@next={following}", *(["@fixed"] if fixed else [])])
+
+
 def play(args, slot, program, image, compiler):
     data = args.data_dir
     (data / "logs").mkdir(parents=True, exist_ok=True)
     env = environment(slot, compiler, args.api)
+    layouts = choose_layout(args)
+    env.update(PS2_START_SETTINGS=layouts, PS2_WHEEL_ACTIONS=wheel_lines())
     env.update(PS2_KEYS=str(data / "keys.ini"), PS2_PAD_PROFILE=args.controls, PS2_PAD_PEDAL_STICK=PEDALS, PS2_PAD_LIST=str(PAD_LIST),
                PS2_PAD_EMPTY="0")  # this game does not pause for a lost controller, so it need not see an empty port; see docs/STATUS.md
     if args.size:
@@ -517,7 +543,8 @@ def main():
     p.add_argument("--cpu", choices=("auto", "avx2", "sse4.1", "sse2"), default="auto")
     p.add_argument("--api", choices=("auto", "vulkan", "dx12", "software"), default="auto")
     p.add_argument("--presentation", choices=("standard", "sdl"), default="standard")
-    p.add_argument("--controls", choices=("classic", "racing-triggers", "wheel"), default="classic")
+    p.add_argument("--controls", choices=tuple(LAYOUTS), help="default: the choice in the F1 menu, at first classic")
+    p.add_argument("--window-controls", choices=tuple(LAYOUTS), help=argparse.SUPPRESS)  # from the start window; F1 and F6 may still change it
     p.add_argument("--scale", choices=("auto", "1", "2", "3", "4", "low-spec"), help="default: the choice in the F1 menu")
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")

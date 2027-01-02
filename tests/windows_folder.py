@@ -290,7 +290,7 @@ def first(temp, other, report, disc, note, usual, built):
     picture(window)
     run.press(buttons["Show this window at every start"])
     run.press(buttons["Start the game"])
-    chosen = "|--fullscreen|--scale|2|--vsync|off|--controls|racing-triggers|--api|vulkan"
+    chosen = "|--fullscreen|--scale|2|--vsync|off|--window-controls|racing-triggers|--api|vulkan"
     code, data, _, _, options, out = run.end(False)
     check("the chosen settings reach the game", code == 0 and options.endswith(f"--disc|{disc}{chosen}"), (code, options, out))
     check("the program says how the window comes back", "hold Ctrl" in out and "--settings" in out, out)
@@ -301,11 +301,19 @@ def first(temp, other, report, disc, note, usual, built):
     window, field, boxes, buttons, said = run.controls()
     check("--settings shows it with the chosen settings", [text(box) for box in boxes] == ["Full screen", "2x", "Off: less delay", "Controller with the triggers as pedals", "Vulkan"], [text(box) for box in boxes])
     run.press(buttons["Quit"])
+    keys = (beside / "keys.ini").read_bytes() if (beside / "keys.ini").exists() else None
+    (beside / "keys.ini").write_text("# made up\nStart_Controls = wheel\n")  # as F6 in the game writes it
+    again = Program(program, report, "--settings")
+    _, _, boxes, buttons, _ = again.controls()
+    check("the window shows the controls that were chosen in the game", text(boxes[3]) == "Steering wheel and pedals", text(boxes[3]))
+    again.press(buttons["Quit"])
+    again.process.wait(60)
+    (beside / "keys.ini").unlink() if keys is None else (beside / "keys.ini").write_bytes(keys)
     before = (beside / "start.txt").read_bytes()
     check("closed without a start, nothing changes", run.process.wait(60) == 0 and (beside / "start.txt").read_bytes() == before)
     (beside / "start.txt").write_text("window = on\nresolution = --scale 64\nnothing known\nsounds = loud\n")
     code, data, _, _, options, out = Program(program, report).end()
-    check("what a file of another version says and this one does not know is left out", code == 0 and options.endswith(f"--disc|{disc}"), (code, options, out))
+    check("what a file of another version says and this one does not know is left out", code == 0 and options.endswith(f"--disc|{disc}|--window-controls|classic"), (code, options, out))
 
     newer = temp / "Downloads"
     newer.mkdir()
