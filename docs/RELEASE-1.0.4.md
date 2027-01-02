@@ -10,6 +10,8 @@
 - **The setup no longer gives up on a slow computer that is still working.** Before, it ended the preparation of the vector programs after one hour in all, and the game compiled the rest while you played, which can stutter. Now only an hour without any progress ends it.
 - **Auto for the resolution no longer takes the compiler for a slow graphics card.** While parts of the game were still being compiled, Auto could go from 2x to 1x and stay there until you closed the game. Such moments no longer count. I have tried the rule without the game only.
 - **The log says more about a slow second:** whether the screen, the graphics card or the disk was late. That helps me with reports about stutter.
+- **Windows: the game's files never go into the folder of another of my games.** If you pick such a folder or one inside it, the window says so and asks for another one. Before, moving or deleting the other game could take this game's memory card along.
+- **Macs: the setup no longer needs a newer Python than the 3.9 of Apple's own tools.** Before, it ended with an error there. I have tested the scripts with it, not a whole setup.
 - **From RecompLauncher and from the command line everything starts as before.**
 
 **After the update the first start sets the game up once more,** which takes as long as the first time. Keep the ISO at hand. Your memory card, keys, settings and quick saves stay, and so does the folder.

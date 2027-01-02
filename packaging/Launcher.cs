@@ -261,7 +261,7 @@ class Launcher {
                 Directory.CreateDirectory(data);
                 File.WriteAllText(Path.Combine(data, "disc.txt"), disc);
                 window.Save(Path.Combine(data, Settings));
-                File.WriteAllText(Path.Combine(data, "About this folder.txt"), About);
+                File.WriteAllText(Path.Combine(data, GameFolder.About), About);
             }
             if (!told) {  // temporary files, those of the build tools and of the game included, stay in the one folder as well
                 Console.WriteLine("The game's files are in " + data);

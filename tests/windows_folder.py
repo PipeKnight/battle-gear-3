@@ -365,6 +365,12 @@ def moving_parts(temp, other, report, disc, note, usual, built):
     (full / "photo.jpg").write_text("not ours")
     moving(usual / "inner", "a folder inside the old one is refused", False, message="inside the other")
     moving(other / ("long" * 40), "a path that is too long is refused", False, message="too long")
+    foreign = other / "Another Game"
+    foreign.mkdir()
+    (foreign / "AnotherGame.ps2").write_text("card")
+    (foreign / "keys.ini").write_text("keys")
+    moving(foreign, "nothing is moved into the folder of another game", False, message="files of another game")
+    check("and it stays as it was", sorted(os.listdir(foreign)) == ["AnotherGame.ps2", "keys.ini"], os.listdir(foreign))
     locked = temp / "locked"
     if not WINE:
         locked.mkdir()
@@ -451,6 +457,34 @@ def refusing(temp, other, report, disc, note, usual, built):
     alone = other / "Alone"
     alone.mkdir()
     shutil.copy(built, alone / "Game.exe")
+    foreign, fresh, memcards, named = other / "Another Game", other / "Not played yet", other / "Emulator/memcards", other / "Renamed card"
+    for file, content in {foreign / "AnotherGame.ps2": "card", foreign / "keys.ini": "keys", fresh / "About this folder.txt": "Another Game Recomp\r\n\r\nEverything",
+                          fresh / "cache/setup/x": "", memcards / "Mcd001.ps2": "card", named / "About this folder.txt": "Battle Gear 3 Recomp\r\n\r\nEverything",
+                          named / "old card.ps2": "card", named / "keys.ini": "keys"}.items():
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content.encode())
+    before = {place: tree(place) for place in (foreign, fresh, memcards)}
+    run = Program(alone / "Game.exe", report)
+    run.choose_disc(disc)
+    field, buttons, said = run.folder()
+    for place, name in ((foreign, "the folder of another game"), (foreign / "states/deep", "a folder inside it"), (fresh, "the folder of another game that was only set up")):
+        run.write(field, place)
+        check(f"{name} is refused", not enabled(buttons["Use this folder"]) and "files of another game" in said(), said())
+    run.write(field, memcards)
+    check("beside the memory cards of an emulator the game gets a folder of its own", enabled(buttons["Use this folder"]) and str(memcards / NAME) in said(), said())
+    run.write(field, named)
+    check("a renamed memory card does not make the own folder a foreign one", enabled(buttons["Use this folder"]) and "another game" not in said() and str(named / NAME) not in said(), said())
+    run.press(buttons["Cancel"])
+    run.process.wait(60)
+    shutil.copy(built, foreign / "Game.exe")
+    run = Program(foreign / "Game.exe", report)
+    run.choose_disc(disc)
+    field, buttons, said = run.folder()
+    check("nor is a folder inside another game's suggested", text(field) == str(usual), text(field))
+    run.press(buttons["Cancel"])
+    run.process.wait(60)
+    (foreign / "Game.exe").unlink()
+    check("nothing was written there", {place: tree(place) for place in before} == before)
     compiled(temp, alone / "Huge.exe", ("2560L << 20", "2560L << 40"))
     run = Program(alone / "Huge.exe", report)
     run.choose_disc(disc)
