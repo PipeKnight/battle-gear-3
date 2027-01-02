@@ -60,9 +60,9 @@ With the real disc:
 
 - **The disc image read beside the game,** on Linux, drawn by the processor and without a window: my recorded way from power-on into a race and a recorded race give the same pictures, the same sound data and the same game timing as without it. With a made-up disk that answers every tenth read 0.4 seconds late, the pictures stay the same through the opening film too. On the way into the race the disk then held the game up 36 instead of 58 times; through the films it was 20 times, where an earlier measurement without the change counted 418.
 - **A setup from an empty folder,** on Linux without a graphics card: it finished in 11 minutes, and the next start found all 96 vector programs.
-- TO CHECK: a start with every choice of RecompLauncher and of the start window.
-- TO CHECK: the update from 1.0.3; memory card, keys, settings and a quick save stay the same.
-- TO CHECK: the finished Windows program under Wine sets the game up and starts it with settings chosen in the start window.
+- **A start with every choice of RecompLauncher and of the start window,** on Linux without a graphics card. Direct3D 12 exists only on Windows and was not tried.
+- **The update from 1.0.3,** on Linux: memory card, keys, settings and quick saves stay byte for byte the same. A quick save of 1.0.3 goes on with the same pictures, sound and game timing.
+- **The finished package in a window,** on Linux, drawn by the processor: it starts at 2x, F6 opens the controller layout, and after choosing the wheel there, the next start opens the page Steering wheel. No wheel was plugged in.
 
 From 1.0.3 and older versions, not repeated for this one:
 
@@ -78,6 +78,7 @@ The packages for all three systems are built and checked on GitHub's machines wi
 
 - I have not tried a real hard disk that falls asleep, nor the setup on a computer that is really that slow.
 - With FXC on Windows, I do not know how long the game stands still at the first switch to another scale.
+- I have not run the finished Windows program of this version with the real game, not under Wine either.
 - I have not tried a real Windows PC with the whole setup, a real Mac, a real Steam Deck, AMD or Intel graphics cards, or real controllers and wheels.
 - Nobody of the project has checked the picture on a screen or the sound from speakers.
 - I have not started the game through RecompLauncher itself; a test program ran the launcher's commands. Nobody has yet tried the whole way from RecompLauncher into the game on a Windows PC that refused to start 1.0.0.
