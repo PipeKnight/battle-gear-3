@@ -4,7 +4,6 @@ The first start (or --prepare) translates and compiles the game, then plays the 
 compiled before the player needs it. Later starts verify the files and go straight to the game."""
 import argparse
 from contextlib import contextmanager, suppress
-import contextlib
 import hashlib
 import json
 import os
@@ -23,6 +22,7 @@ from build import EXE, ROOT
 import disc as discs
 import linux_tools
 import tidy
+from scratch import scratch
 import together
 import vectors
 
@@ -316,16 +316,6 @@ def warm(slot, command, compiler, program, jobs=2):
         raise RuntimeError(f"{programs} vector programs were compiled, but the next start loaded {loaded[1] if loaded else 'none'}")
     left = f"; {asked - programs} places left out, because the generator compiles no program there" if asked > programs else ""
     print(f"{programs} vector programs ready{left}", flush=True)
-
-
-@contextlib.contextmanager
-def scratch(folder):
-    """A folder for the time being. What cannot be deleted at once stays. tempfile does this only since Python 3.10, and Apple's tools bring 3.9."""
-    place = tempfile.mkdtemp(dir=folder)
-    try:
-        yield place
-    finally:
-        shutil.rmtree(place, ignore_errors=True)
 
 
 def starts(slot, command, compiler):
