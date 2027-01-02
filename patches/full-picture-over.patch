@@ -1,0 +1,682 @@
+The whole picture also for games that draw their instruments and letters after shrinking it (PS2_FULL_PICTURE_OVER=1, with PS2_FULL_PICTURE=1)
+
+By PipeKnight, after a player's report of an interlaced picture in Battle Gear 3. full-picture.patch gives up when something is drawn over the field after the step that
+shrinks the picture into it, since the whole picture lacks that. Here the step is held back, what comes over the field is drawn over the whole picture instead, twice as high
+and in its place, and then the step is made up for, so that the field in the game's memory is there as well. It is done only when the game has cleared the picture's memory
+twice in a row before using it again. A shape that does not fit, such as a body with depth, ends it for a while, and the field is shown as before. The half line by which some
+games draw every other picture higher is taken out. Off without the setting. runtime/src/gs/tall_picture.hpp describes it. Needs full-picture.patch.
+
+Test: cmake --build build --target ps2tallpicturetest, then PS2_FULL_PICTURE=1 PS2_FULL_PICTURE_OVER=1 build/ps2tallpicturetest, with PS2_GS=gpu and PS2_SCALE=2 or 3 also on a
+graphics card or a software Vulkan driver (PS2_GPU_SOFTWARE_ADAPTER=1). No game data.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index d748061..c5f33e7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -192,6 +192,10 @@ endif()
+ # the IOP thread manager tested through a synthetic module, no game needed: ninja ps2thbasetest
+ if(NOT EMSCRIPTEN)
+     # art squeezed into the lines of one field keeps all its lines at a higher resolution (PS2_SQUEEZED_ART, no game data): cmake --build build --target ps2squeezedarttest
++    # the whole picture with the instruments on it (PS2_FULL_PICTURE_OVER, no game data): cmake --build build --target ps2tallpicturetest
++    add_executable(ps2tallpicturetest EXCLUDE_FROM_ALL tests/tall_picture.cpp)
++    target_include_directories(ps2tallpicturetest PRIVATE runtime/src)
++    target_link_libraries(ps2tallpicturetest PRIVATE ps2runtime)
+     add_executable(ps2squeezedarttest EXCLUDE_FROM_ALL tests/squeezed_art.cpp)
+     target_include_directories(ps2squeezedarttest PRIVATE runtime/src)
+     target_link_libraries(ps2squeezedarttest PRIVATE ps2runtime)
+diff --git a/runtime/src/gs/gs.cpp b/runtime/src/gs/gs.cpp
+index 11d6fdc..f656a2b 100644
+--- a/runtime/src/gs/gs.cpp
++++ b/runtime/src/gs/gs.cpp
+@@ -30,6 +30,7 @@
+ #include <vector>
+ 
+ #include "full_picture.hpp"
++#include "tall_picture.hpp"
+ 
+ namespace ps2::vu { extern std::uint32_t g_trace_vu1_pc; void trace_dump(const char *path); }
+ 
+@@ -817,9 +818,11 @@ static bool g_full_on = FullPicture::on();  // follows full_picture_wanted() wit
+ static FullPicture g_full_picture;
+ static std::vector<std::uint32_t> g_full_pixels;  // the kept picture, when the software renderer makes the pictures
+ 
++static void full_keep(const FullPicture::Source &f, std::uint32_t target, std::uint32_t shown_height);
++static std::uint32_t g_full_target = 0, g_full_height = 0;  // what the kept picture stands for
++
+ static void full_found(FullPicture::Found found) {
+     if (found == FullPicture::Found::nothing) return;
+-    const FullPicture::Source &f = g_full_picture.source();
+     if (found == FullPicture::Found::gone) {
+         g_full_pixels.clear();
+ #ifdef PS2_GPU
+@@ -827,14 +830,19 @@ static void full_found(FullPicture::Found found) {
+ #endif
+         return;
+     }
++    full_keep(g_full_picture.source(), g_full_picture.target(), g_full_picture.shown_height());
++}
++
++static void full_keep(const FullPicture::Source &f, std::uint32_t target, std::uint32_t shown_height) {
++    g_full_target = target, g_full_height = shown_height;
+     static bool told = false;
+     if (!told) {
+         told = true;
+         std::fprintf(stderr, "[gs] full picture: the game shrinks %ux%u pixels at block %X into fields at block %X, colours times %.2f; the whole picture is shown\n", f.width, f.height, f.fbp,
+-                     g_full_picture.target(), (f.gain & 255u) / 128.0);
++                     target, (f.gain & 255u) / 128.0);
+     }
+ #ifdef PS2_GPU
+-    if (gpu_on()) gpu::hold_full(gpu::DisplaySource{f.fbp, f.fbw, f.psm, 0, 0, f.width, f.height, false, {}, false, f.gain}, g_full_picture.target(), g_full_picture.shown_height());
++    if (gpu_on()) gpu::hold_full(gpu::DisplaySource{f.fbp, f.fbw, f.psm, 0, 0, f.width, f.height, false, {}, false, f.gain}, target, shown_height);
+ #endif
+     if (!cpu_raster() || !test_draws_now()) return;
+     g_full_pixels.resize(static_cast<std::size_t>(f.width) * f.height);
+@@ -847,8 +855,29 @@ static void full_found(FullPicture::Found found) {
+         }
+ }
+ 
++// PS2_FULL_PICTURE_OVER (tall_picture.hpp)
++static TallPicture g_tall_picture;
++static bool g_tall_on = FullPicture::on() && TallPicture::on();
++static void full_emit(State &s, int needed) {
++    if (!trace::any() || trace::draw(s, needed)) {
++        if (cpu_raster() && test_draws_now()) raster::draw(s, s.queue, needed);
++#ifdef PS2_GPU
++        if (gpu_on()) gpu::draw(s, s.queue, needed);
++#endif
++    }
++}
++static void full_drop() { full_found(FullPicture::Found::gone); }
++[[gnu::noinline]] static void tall_kick(State &s, int needed) { g_tall_picture.draw(s, g_setup_generation, needed, full_emit, full_keep, full_drop); }
++// A transfer reads (`written` false) or writes `lines` lines from block `at` on, `bw` units of 64 pixels wide
++static void tall_touch(State &s, std::uint32_t at, std::uint32_t bw, std::uint32_t psm, std::uint32_t lines, bool written) {
++    const bool half = psm == PSMCT16 || psm == PSMCT16S || psm == 0x32 || psm == 0x3A, eighth = psm == 0x13, sixteenth = psm == 0x14;
++    const std::uint32_t wide = eighth || sixteenth ? 2 : 1, high = half || eighth ? 64 : sixteenth ? 128 : 32;
++    g_tall_picture.touch(s, g_setup_generation, at, std::max(bw / wide, 1u) * ((lines + high - 1) / high) * 32, written, full_emit, full_keep, full_drop);
++}
++
+ static void full_forget() {
+     g_full_picture.forget();
++    g_tall_picture.forget();
+     full_found(FullPicture::Found::gone);
+ }
+ 
+@@ -864,6 +893,11 @@ static void full_shown(const DisplayRegs &r) {
+     const std::uint32_t magh = (static_cast<std::uint32_t>(disp >> 23) & 0xFu) + 1;
+     g_full_picture.shown((r.pmode & 3u) && (r.smode2 & 3u) == 3u, (static_cast<std::uint32_t>(fb) & 0x1FFu) * 32, static_cast<std::uint32_t>(fb >> 9) & 0x3Fu,
+                          ((static_cast<std::uint32_t>(disp >> 32) & 0xFFFu) + 1) / magh, display_height(disp, r.smode2));
++    if (g_tall_on) {
++        g_tall_picture.shown((r.pmode & 3u) && (r.smode2 & 3u) == 3u, (static_cast<std::uint32_t>(fb) & 0x1FFu) * 32, static_cast<std::uint32_t>(fb >> 9) & 0x3Fu,
++                             ((static_cast<std::uint32_t>(disp >> 32) & 0xFFFu) + 1) / magh, display_height(disp, r.smode2));
++        g_tall_picture.needed(g_state, g_setup_generation, (static_cast<std::uint32_t>(fb) & 0x1FFu) * 32, false, full_emit, full_keep);
++    }
+ }
+ 
+ // Inlined into the PACKED run (write_packed_run): as a call of its own it cost the ship about 0.15 ms of the drawing thread a frame.
+@@ -873,8 +907,12 @@ static void full_shown(const DisplayRegs &r) {
+     const int needed = prim == 0 ? 1 : (prim == 1 || prim == 2 || prim == 6) ? 2 : prim == 7 ? 1 : 3;
+     if (s.count < needed) return;
+     if (draw) {
+-        if (g_full_on) [[unlikely]] full_found(g_full_picture.draw(s, g_setup_generation));
+-        if (!trace::any() || trace::draw(s, needed)) {
++        if (g_full_on) [[unlikely]] {
++            if (!g_tall_on) full_found(g_full_picture.draw(s, g_setup_generation));
++            else tall_kick(s, needed);
++        }
++        if (g_full_on && g_tall_on) [[unlikely]] {
++        } else if (!trace::any() || trace::draw(s, needed)) {
+             if (cpu_raster() && test_draws_now()) raster::draw(s, s.queue, needed);
+ #ifdef PS2_GPU
+             if (gpu_on()) gpu::draw(s, s.queue, needed);
+@@ -1012,7 +1050,11 @@ void write(std::uint32_t reg, std::uint64_t value) {
+         }
+         trace::transfer(s, value);
+         s.trxdir = value;
+-        if (g_full_on && ((value & 3u) == 0 || (value & 3u) == 2)) full_found(g_full_picture.write(static_cast<std::uint32_t>(s.bitbltbuf >> 32) & 0x3FFFu));
++        if (g_full_on && g_tall_on && (value & 3u) != 3) {
++            const std::uint32_t from = static_cast<std::uint32_t>(s.bitbltbuf), to = static_cast<std::uint32_t>(s.bitbltbuf >> 32), high = static_cast<std::uint32_t>(s.trxreg >> 32) & 0xFFFu;
++            if ((value & 3u) != 0) tall_touch(s, from & 0x3FFFu, from >> 16 & 0x3Fu, from >> 24 & 0x3Fu, (static_cast<std::uint32_t>(s.trxpos >> 16) & 0x7FFu) + high, false);
++            if ((value & 3u) != 1) tall_touch(s, to & 0x3FFFu, to >> 16 & 0x3Fu, to >> 24 & 0x3Fu, (static_cast<std::uint32_t>(s.trxpos >> 48) & 0x7FFu) + high, true);
++        } else if (g_full_on && ((value & 3u) == 0 || (value & 3u) == 2)) full_found(g_full_picture.write(static_cast<std::uint32_t>(s.bitbltbuf >> 32) & 0x3FFFu));
+         g_transfer = Transfer{};
+         g_carried = 0;
+ #ifdef PS2_GPU
+@@ -1974,10 +2016,10 @@ bool display(const DisplayRegs &r, std::vector<std::uint32_t> &rgba, std::uint32
+         if (compare) g_gpu_frame.clear(), gpu::display(src, g_gpu_frame, gw, gh);
+     }
+ #endif
+-    if (const FullPicture::Source &f = g_full_picture.source(); !g_full_pixels.empty() && halved && !dbx && !dby && fbp * 32 == g_full_picture.target() && width == f.width && height == g_full_picture.shown_height() &&
++    if (!g_full_pixels.empty() && halved && !dbx && !dby && fbp * 32 == g_full_target && g_full_pixels.size() % width == 0 && height == g_full_height &&
+         !display_overlay(r.pmode, r.smode2, r.dispfb[0], r.display[0], r.display[1]).active) {
+         rgba = g_full_pixels;
+-        height = f.height;
++        height = static_cast<std::uint32_t>(g_full_pixels.size() / width);
+         return true;
+     }
+     rgba.resize(static_cast<std::size_t>(width) * height);
+@@ -2352,6 +2394,10 @@ std::string g_state_error;
+ void render_state(ps2::state::Stream &s) {
+     flush_and_wait();
+     if (s.loading()) full_forget();
++    else if (g_full_on && g_tall_on) {
++        g_tall_picture.needed(g_state, g_setup_generation, 0, true, full_emit, full_keep);
++        flush_and_wait();
++    }
+     if (s.loading()) {
+         // What was read back from the picture memory of the program that has run on is not the picture memory that is loaded now: the
+         // copies kept to answer the next read (and the ranges that are read a frame late) start again, as in a program that was
+diff --git a/runtime/src/gs/tall_picture.hpp b/runtime/src/gs/tall_picture.hpp
+new file mode 100644
+index 0000000..2f72fff
+--- /dev/null
++++ b/runtime/src/gs/tall_picture.hpp
+@@ -0,0 +1,343 @@
++// PS2_FULL_PICTURE_OVER=1 (with PS2_FULL_PICTURE=1): the whole picture also for games that draw their instruments and letters AFTER shrinking it.
++//
++// full_picture.hpp shows the whole picture of a game that draws 448 lines and then shrinks them into a field of 224 for the TV. It gives up when something is drawn
++// over the field afterwards, since the whole picture lacks that. Here the step into the field is held back, and what the game draws over the field is drawn over
++// the whole picture instead, twice as high and in its place. When the picture is needed it is kept for the window, and then the held step is made up for: the field
++// buffer holds the finished picture, shrunk, for a game that reads it, for a saved state and for a window that shows the field after all.
++//
++// The whole picture's own memory is changed by that. So it is done only where nobody can see it: the game must have begun its next pictures, twice in a row, by
++// clearing that memory completely before reading it. A shape that does not fit ends it for a while: the step is made up for, and everything goes on as before.
++//
++// Some games also draw everything half a line higher in every other picture, for the two fields. On the whole picture that is a tremble of half a line. The clearing shape
++// tells it, and the shapes of that picture are moved back; the step into the field gets the half line back, so the field is what it was.
++#pragma once
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <vector>
++
++#include "full_picture.hpp"
++
++namespace ps2::gs {
++
++class TallPicture {
++public:
++    static bool on() {
++        static const char *value = std::getenv("PS2_FULL_PICTURE_OVER");
++        static const bool set = value && std::strcmp(value, "1") == 0 && FullPicture::on();
++        return set;
++    }
++
++    // What the display reads, as FullPicture::shown
++    void shown(bool fields, std::uint32_t fbp, std::uint32_t fbw, std::uint32_t width, std::uint32_t height) {
++        if (!fields || !fbw || height % 2) return void(fbw_ = 0);
++        if (fbp != target_[0]) target_[1] = target_[0], target_[0] = fbp;
++        if (fbw_ == 0) target_[1] = fbp;
++        fbw_ = fbw, width_ = width, height_ = height;
++        if (pause_) --pause_;
++    }
++
++    // Takes a shape. `emit(s, needed)` draws what is in `s` now; `keep(source, target, height)` keeps the whole picture for the window.
++    template <class Emit, class Keep, class Drop> void draw(State &s, std::uint32_t &generation, int needed, Emit &&emit, Keep &&keep, Drop &&drop) {
++        if (generation != seen_) look(s, generation);
++        if (where_ == Where::elsewhere) [[likely]] return emit(s, needed);
++        if (where_ == Where::reads) {  // the game uses the picture or the field as a texture
++            if (stage_ != Stage::idle) finish(s, generation, emit, keep), look(s, generation);
++            proof_ = 0, watching_ = false;
++            return emit(s, needed);
++        }
++        if (where_ == Where::picture) {
++            if (stage_ != Stage::idle) finish(s, generation, emit, keep), look(s, generation);
++            if (watching_) watch(s, generation);
++            return emit(s, needed);
++        }
++        if (kept_ && stage_ != Stage::whole && fbp_ == kept_field_) kept_ = false, drop();
++        if (where_ == Where::copy) {
++            Piece p;
++            const bool fits = piece(s, p);
++            if (stage_ == Stage::whole) finish(s, generation, emit, keep), look(s, generation);  // the next one starts
++            if (!fits) return give_up(s, generation, needed, emit);
++            if (stage_ == Stage::idle) {
++                covered_ = 0, step_ = p, field_ = fbp_;
++                held_.clear();
++                stage_ = Stage::filling;
++                trusted_ = proof_ >= 2 && source_.fbp == tbp_ && !pause_;
++                source_ = {tbp_, fbw_, psm_, width_, p.lines, 0x808080u};
++                registers_.save(s);
++            } else if (fbp_ != field_ || tbp_ != source_.fbp || p.lines != step_.lines || p.base != step_.base || !registers_.same(s)) {
++                return give_up(s, generation, needed, emit);
++            }
++            covered_ += p.area;
++            if (trusted_) held_.push_back({s.queue[0], s.queue[1]});
++            else emit(s, needed);
++            if (covered_ >= width_ * (height_ / 2)) {
++                if (trusted_) stage_ = Stage::whole;
++                else stage_ = Stage::idle, watching_ = true, cleared_ = 0;
++            }
++            return;
++        }
++        // over the field
++        if (stage_ == Stage::filling) return give_up(s, generation, needed, emit);
++        if (stage_ == Stage::whole && fbp_ == field_) {
++            if (!over(s, generation, needed, emit)) give_up(s, generation, needed, emit);
++            return;
++        }
++        emit(s, needed);
++    }
++
++    // Memory is read or written from block `at` on by something that is not a shape; `after`: how many blocks at most
++    template <class Emit, class Keep, class Drop> void touch(State &s, std::uint32_t &generation, std::uint32_t at, std::uint32_t after, bool written, Emit &&emit, Keep &&keep, Drop &&drop) {
++        if (!fbw_ || !source_.fbw) return;
++        const auto meets = [&](std::uint32_t from, std::uint32_t blocks) { return at < from + blocks && from < at + after; };
++        const bool picture = meets(source_.fbp, blocks(source_.height, source_.psm));
++        if (stage_ != Stage::idle && (picture || meets(field_, blocks(height_ / 2, source_.psm)))) finish(s, generation, emit, keep);
++        if (written && kept_ && meets(kept_field_, blocks(height_ / 2, source_.psm))) kept_ = false, drop();
++        if (picture) proof_ = 0, watching_ = false;
++    }
++
++    // The display is about to read block `fbp`, or everything is about to be saved (`all`)
++    template <class Emit, class Keep> void needed(State &s, std::uint32_t &generation, std::uint32_t fbp, bool all, Emit &&emit, Keep &&keep) {
++        if (stage_ != Stage::idle && (all || fbp == field_)) finish(s, generation, emit, keep);
++        if (all) put_back(s, generation);
++    }
++
++    void forget() {
++        stage_ = Stage::idle, where_ = Where::elsewhere, seen_ = ~seen_, proof_ = 0, watching_ = false, lift_ = 0, kept_ = false;
++        held_.clear();
++        moved_[0] = moved_[1] = Moved{};
++    }
++
++private:
++    static std::uint64_t attributes(const State &s) { return s.prmodecont & 1u ? s.prim : (s.prim & 7u) | (s.prmode & ~7ull); }
++    enum class Where { elsewhere, copy, over, picture, reads };
++    enum class Stage { idle, filling, whole };
++    struct Piece {
++        std::uint32_t lines = 0, area = 0;
++        int base = 0;  // sixteenths: line y of the field is line y * lines / (height / 2) + base of the picture
++    };
++    struct Registers {
++        std::uint64_t prim, prmode, prmodecont, texa, fogcol, dimx, dthe, colclamp, pabe, scanmsk;
++        Context ctx[2];
++        void save(const State &s) {
++            prim = s.prim, prmode = s.prmode, prmodecont = s.prmodecont, texa = s.texa, fogcol = s.fogcol, dimx = s.dimx, dthe = s.dthe, colclamp = s.colclamp, pabe = s.pabe, scanmsk = s.scanmsk;
++            ctx[0] = s.ctx[0], ctx[1] = s.ctx[1];
++        }
++        bool same(const State &s) const {
++            Registers now;
++            now.save(s);
++            const int n = static_cast<int>((attributes(s) >> 9) & 1u);
++            now.ctx[1 - n] = ctx[1 - n];
++            return std::memcmp(&now, this, sizeof now) == 0;
++        }
++        void load(State &s) const {
++            s.prim = prim, s.prmode = prmode, s.prmodecont = prmodecont, s.texa = texa, s.fogcol = fogcol, s.dimx = dimx, s.dthe = dthe, s.colclamp = colclamp, s.pabe = pabe, s.scanmsk = scanmsk;
++            s.ctx[0] = ctx[0], s.ctx[1] = ctx[1];
++        }
++    };
++    struct Pair {
++        Vertex a, b;
++    };
++    struct Moved {
++        std::uint64_t was = 0, is = 0;
++        bool set = false;
++    };
++
++    std::uint32_t blocks(std::uint32_t lines, std::uint32_t psm) const {
++        const std::uint32_t page = psm == 0x02 || psm == 0x0A ? 64 : 32;
++        return fbw_ * ((lines + page - 1) / page) * 32;
++    }
++    bool is_field(std::uint32_t fbp) const { return fbp == target_[0] || fbp == target_[1]; }
++
++    void look(State &s, std::uint32_t &generation) {
++        where_ = Where::elsewhere;
++        seen_ = generation;
++        if (!fbw_) return;
++        const std::uint64_t attr = attributes(s);
++        const int n = static_cast<int>((attr >> 9) & 1u);
++        Context &c = s.ctx[n];
++        const std::uint32_t fbp = static_cast<std::uint32_t>(c.frame & 0x1FFu) * 32, tbp = static_cast<std::uint32_t>(c.tex0 & 0x3FFFu);
++        const bool textured = attr & 0x10u, known = source_.fbw != 0;
++        const std::uint32_t picture = known ? blocks(source_.height, source_.psm) : 0;
++        // the half line of the clearing shape, taken back from everything that is drawn into the picture
++        const bool into = known && fbp == source_.fbp;
++        Moved &m = moved_[n];
++        if (m.set && c.xyoffset != m.is) m.set = false;  // the game has written the register anew
++        if (into && lift_ && !m.set) {
++            m.was = c.xyoffset;
++            c.xyoffset = (c.xyoffset & 0xFFFFFFFFull) | static_cast<std::uint64_t>((static_cast<std::uint32_t>(c.xyoffset >> 32) + static_cast<std::uint32_t>(lift_)) & 0xFFFFu) << 32;
++            m.is = c.xyoffset, m.set = true;
++            seen_ = ++generation;
++        } else if (m.set && (!into || !lift_)) {
++            c.xyoffset = m.was, m.set = false;
++            seen_ = ++generation;
++        }
++        const bool from_picture = textured && known && tbp >= source_.fbp && tbp < source_.fbp + picture;
++        if (!is_field(fbp)) {
++            if (from_picture || (textured && stage_ != Stage::idle && tbp >= field_ && tbp < field_ + blocks(height_ / 2, source_.psm))) where_ = Where::reads;
++            else if (into) where_ = Where::picture;
++            return;
++        }
++        fbp_ = fbp;
++        where_ = Where::over;
++        const std::uint32_t tbw = static_cast<std::uint32_t>(c.tex0 >> 14) & 0x3Fu, psm = static_cast<std::uint32_t>(c.tex0 >> 20) & 0x3Fu, tfx = static_cast<std::uint32_t>(c.tex0 >> 35) & 3u;
++        const bool sprite = (s.prim & 7u) == 6 && textured && (attr & 0x100u);
++        const bool plain = !(attr & 0x20u) && !(c.test & 1u) && !(c.test & 0x4000u) && ((c.test >> 17) & 3u) == 1;
++        const bool same_width = ((c.frame >> 16) & 0x3Fu) == fbw_ && tbw == fbw_ && !(static_cast<std::uint32_t>(c.frame >> 32) & 0xFFFFFFu);
++        const bool same_kind = psm == (static_cast<std::uint32_t>(c.frame >> 24) & 0x3Fu) && (psm == 0x00 || psm == 0x01 || psm == 0x02 || psm == 0x0A);
++        if (sprite && plain && same_width && same_kind && tbp != fbp && tbp % 32 == 0 && tfx <= 1) {
++            where_ = Where::copy;
++            tbp_ = tbp, psm_ = psm, decal_ = tfx == 1;
++            ofx_ = static_cast<int>(c.xyoffset & 0xFFFFu), ofy_ = static_cast<int>(c.xyoffset >> 32 & 0xFFFFu);
++            blend_ = attr & 0x40u;
++            solid_ = (c.alpha & 0xFFu) == 0x44 && !(c.tex0 >> 34 & 1u);              // with the alpha of the shape, 0x80 covers all
++            fixed_ = (c.alpha & 0xFFu) == 0x64 && (c.alpha >> 32 & 0xFFu) == 0x80;  // with a fixed one
++        } else if (from_picture || (textured && tbp >= fbp && tbp < fbp + blocks(height_ / 2, 0))) {
++            where_ = Where::reads;
++        }
++    }
++
++    bool piece(const State &s, Piece &p) const {
++        const Vertex &a = s.queue[0], &b = s.queue[1];
++        const int x0 = static_cast<int>(a.x) - ofx_, x1 = static_cast<int>(b.x) - ofx_, y0 = static_cast<int>(a.y) - ofy_, y1 = static_cast<int>(b.y) - ofy_, half = static_cast<int>(height_ / 2);
++        if (x1 <= x0 || y1 <= y0 || x0 < -8 || y0 < -8 || b.v <= a.v || b.u <= a.u) return false;
++        if (blend_ && !(fixed_ || (solid_ && b.a == 0x80))) return false;
++        if (!decal_ && (b.r != 0x80 || b.g != 0x80 || b.b != 0x80)) return false;  // another brightness would need the instruments to be made darker
++        const int dv = static_cast<int>(b.v) - static_cast<int>(a.v), dy = y1 - y0;
++        if (dv != 2 * dy || std::abs(static_cast<int>(a.u) - x0) > 16 || std::abs(static_cast<int>(b.u) - static_cast<int>(a.u) - (x1 - x0)) > 8) return false;  // two to one down, one to one across
++        p.lines = height_;
++        p.base = static_cast<int>(a.v) - 2 * y0;
++        if (p.base < -16 || p.base > 48) return false;
++        const auto first = [](int v) { return (v + 15) >> 4; };
++        p.area = static_cast<std::uint32_t>(std::max(std::min(first(x1), static_cast<int>(width_)) - std::max(first(x0), 0), 0) * std::max(std::min(first(y1), half) - std::max(first(y0), 0), 0));
++        return p.area != 0;
++    }
++
++    // The first shapes into the picture after it was shrunk: do they clear all of it?
++    void watch(State &s, std::uint32_t &generation) {
++        const std::uint64_t attr = attributes(s);
++        const Context &c = s.ctx[(attr >> 9) & 1u];
++        const Vertex &a = s.queue[0], &b = s.queue[1];
++        const int ofx = static_cast<int>(c.xyoffset & 0xFFFFu), ofy = static_cast<int>(c.xyoffset >> 32 & 0xFFFFu) - lift_now(s);
++        const int x0 = static_cast<int>(a.x) - ofx, x1 = static_cast<int>(b.x) - ofx, y0 = static_cast<int>(a.y) - ofy, y1 = static_cast<int>(b.y) - ofy;
++        const auto first = [](int v) { return (v + 15) >> 4; };
++        const auto clip = [&](int shift, int v) { return std::clamp(v, static_cast<int>(c.scissor >> shift & 0x7FFu), static_cast<int>(c.scissor >> (shift + 16) & 0x7FFu) + 1); };
++        const bool opaque = (s.prim & 7u) == 6 && !(attr & 0x50u) && !(c.test & 0x4001u) && ((c.test >> 17) & 3u) == 1 && !(c.frame >> 32) && x1 > x0 && y1 > y0;
++        if (!opaque) return void((proof_ = 0, watching_ = false));
++        if (!cleared_) next_lift_ = y0 < 0 && y0 > -16 && y1 > 0 ? y0 : 0;
++        cleared_ += static_cast<std::uint32_t>(std::max(std::min(clip(0, first(x1)), static_cast<int>(width_)) - clip(0, first(x0)), 0) *
++                                               std::max(std::min(clip(32, first(y1)), static_cast<int>(source_.height)) - clip(32, first(y0)), 0));
++        if (cleared_ < width_ * source_.height) return;
++        watching_ = false;
++        if (proof_ < 2) ++proof_;
++        const int lift = proof_ >= 2 && !pause_ ? next_lift_ : 0;
++        if (lift != lift_) put_back(s, generation), lift_ = lift, seen_ = ~generation;
++    }
++    int lift_now(const State &s) const { return moved_[(attributes(s) >> 9) & 1u].set ? lift_ : 0; }
++
++    void put_back(State &s, std::uint32_t &generation) {
++        for (int n = 0; n < 2; ++n)
++            if (moved_[n].set && s.ctx[n].xyoffset == moved_[n].is) s.ctx[n].xyoffset = moved_[n].was, ++generation;
++        moved_[0] = moved_[1] = Moved{};
++        seen_ = ~generation;
++    }
++
++    // A shape over the field, drawn over the picture instead. False: it does not fit, and nothing was drawn.
++    template <class Emit> bool over(State &s, std::uint32_t &generation, int needed, Emit &&emit) {
++        const std::uint64_t attr = attributes(s);
++        const int n = static_cast<int>((attr >> 9) & 1u);
++        const Context was = s.ctx[n];
++        const std::uint32_t ztst = was.test & 0x10000u ? static_cast<std::uint32_t>(was.test >> 17) & 3u : 1u;
++        if (((was.frame >> 24) & 0x3Fu) != source_.psm || ((was.frame >> 16) & 0x3Fu) != fbw_ || (was.test & 0x4000u)) return false;
++        if (ztst == 0) return true;  // it draws nothing
++        for (int i = 1; i < needed; ++i)
++            if (ztst != 1 && s.queue[i].z != s.queue[0].z) return false;  // a body with depth, not a flat piece
++        if ((attr & 0x40u) && (was.alpha >> 4 & 3u) == 1) return false;  // mixed by the alpha of the field
++        Context &c = s.ctx[n];
++        Vertex kept[3];
++        std::copy(s.queue, s.queue + 3, kept);
++        const int ofy = static_cast<int>(was.xyoffset >> 32 & 0xFFFFu), half = static_cast<int>(height_ / 2);
++        c.frame = (was.frame & ~0x1FFull) | source_.fbp / 32;
++        c.zbuf = was.zbuf | 1ull << 32;
++        c.test = (was.test & ~0x70000ull) | 0x30000ull;  // every depth passes
++        const int top = static_cast<int>(was.scissor >> 32 & 0x7FFu), bottom = static_cast<int>(was.scissor >> 48 & 0x7FFu);
++        const auto line = [&](int y) { return std::clamp(2 * y, 0, static_cast<int>(source_.height)); };
++        const int first = top <= 0 ? 0 : line(top), last = bottom >= half - 1 ? static_cast<int>(source_.height) - 1 : line(bottom + 1) - 1;
++        if (last < first) return s.ctx[n] = was, true;
++        c.scissor = (was.scissor & 0xFFFFFFFFull) | static_cast<std::uint64_t>(first) << 32 | static_cast<std::uint64_t>(last) << 48;
++        const auto place = [&](int aside) {
++            for (int i = 0; i < needed; ++i) {
++                const std::int64_t y = 2 * (static_cast<std::int64_t>(kept[i].y) - ofy) + step_.base + aside + ofy;
++                s.queue[i].y = static_cast<std::uint32_t>(std::clamp<std::int64_t>(y, 0, 0xFFFF));
++            }
++        };
++        place(0);
++        ++generation;
++        emit(s, needed);
++        const std::uint32_t prim = static_cast<std::uint32_t>(s.prim) & 7u;
++        const auto far = [](std::uint32_t a, std::uint32_t b) { return std::abs(static_cast<int>(a) - static_cast<int>(b)); };
++        // a point or a flat line is one line of the field high, two of the picture
++        if (prim == 0 || ((prim == 1 || prim == 2) && far(kept[0].x, kept[1].x) >= 2 * far(kept[0].y, kept[1].y))) place(16), emit(s, needed);
++        std::copy(kept, kept + 3, s.queue);
++        s.ctx[n] = was;
++        seen_ = ++generation;
++        return true;
++    }
++
++    // The step into the field that was held back
++    template <class Emit> void make_up(State &s, std::uint32_t &generation, Emit &&emit) {
++        if (held_.empty()) return;
++        Registers now;
++        now.save(s);
++        Vertex queue[3];
++        std::copy(s.queue, s.queue + 3, queue);
++        registers_.load(s);
++        ++generation;
++        for (Pair p : held_) {
++            p.a.v -= lift_, p.b.v -= lift_;  // the picture was moved down by as much
++            s.queue[0] = p.a, s.queue[1] = p.b;
++            emit(s, 2);
++        }
++        held_.clear();
++        now.load(s);
++        std::copy(queue, queue + 3, s.queue);
++        seen_ = ~++generation;
++    }
++
++    template <class Emit, class Keep> void finish(State &s, std::uint32_t &generation, Emit &&emit, Keep &&keep) {
++        const bool whole = stage_ == Stage::whole;
++        stage_ = Stage::idle;
++        if (whole) keep(source_, field_, height_), kept_ = true, kept_field_ = field_;
++        make_up(s, generation, emit);
++        if (whole) watching_ = true, cleared_ = 0;
++        else proof_ = 0;
++    }
++
++    // Something does not fit: the field gets what is there, and the shape is drawn as the game wants it
++    template <class Emit> void give_up(State &s, std::uint32_t &generation, int needed, Emit &&emit) {
++        if (stage_ != Stage::idle) {
++            stage_ = Stage::idle;
++            make_up(s, generation, emit);
++            if (trusted_) pause_ = 120;
++            proof_ = 0, watching_ = false;
++            put_back(s, generation);
++            lift_ = 0;
++        }
++        emit(s, needed);
++    }
++
++    std::uint32_t target_[2] = {}, fbw_ = 0, width_ = 0, height_ = 0, seen_ = 0, fbp_ = 0, tbp_ = 0, psm_ = 0, field_ = 0, covered_ = 0, cleared_ = 0, kept_field_ = 0;
++    int ofx_ = 0, ofy_ = 0, proof_ = 0, pause_ = 0, lift_ = 0, next_lift_ = 0;
++    bool decal_ = false, blend_ = false, solid_ = false, fixed_ = false, kept_ = false, trusted_ = false, watching_ = false;
++    Where where_ = Where::elsewhere;
++    Stage stage_ = Stage::idle;
++    Piece step_;
++    FullPicture::Source source_;
++    Registers registers_;
++    std::vector<Pair> held_;
++    Moved moved_[2];
++};
++
++}
+diff --git a/tests/tall_picture.cpp b/tests/tall_picture.cpp
+new file mode 100644
+index 0000000..8f5c28a
+--- /dev/null
++++ b/tests/tall_picture.cpp
+@@ -0,0 +1,160 @@
++// PS2_FULL_PICTURE_OVER (gs/tall_picture.hpp) with a made-up game: it draws 448 lines, every other picture half a line higher, shrinks them into one of two fields of 224 lines
++// and draws a sign and a line over the field. The window has to show the whole picture with the sign on it, the same in following pictures, and the field buffer has to hold
++// the same, shrunk. A game that does not clear its picture, or draws a body with depth over the field, has to look as without the setting. No game data. Runs with the
++// software renderer and, with PS2_GS=gpu, on a graphics card or a software Vulkan driver, there also with PS2_SCALE=2 and more.
++#include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <string>
++#include <vector>
++
++#include "gs/gs.hpp"
++
++using namespace ps2;
++
++namespace {
++int g_checks = 0, g_failed = 0;
++void check(bool good, const std::string &what) {
++    ++g_checks, g_failed += !good;
++    std::printf("  [%s] %s\n", good ? "ok" : "FAIL", what.c_str());
++}
++constexpr std::uint32_t kField[2] = {0, 0xE00}, kPicture = 0x1500, kDepth = 0x700, kSign = 0x2800;
++struct Game {
++    bool clears = true, body = false, reads = false;
++};
++void frame(std::uint32_t block, std::uint32_t width, std::uint32_t lines) {
++    gs::write(0x4C, block / 32 | static_cast<std::uint64_t>(width) << 16);
++    gs::write(0x40, (width * 64ull - 1) << 16 | static_cast<std::uint64_t>(lines - 1) << 48);
++}
++void corner(int x, int y, int u = 0, int v = 0, std::uint32_t z = 0) {  // sixteenths
++    gs::write(0x03, static_cast<std::uint64_t>(u) | static_cast<std::uint64_t>(v) << 16);
++    gs::write(0x05, static_cast<std::uint64_t>(x + 1792 * 16) | static_cast<std::uint64_t>(y + 1024 * 16) << 16 | static_cast<std::uint64_t>(z) << 32);
++}
++void colour(std::uint32_t rgb) { gs::write(0x01, rgb | 0x80000000u); }
++void box(int x0, int y0, int x1, int y1, std::uint32_t rgb) { gs::write(0x00, 6), colour(rgb), corner(x0 * 16, y0), corner(x1 * 16, y1); }
++int scene(int line) { return line * 7 % 200 + 20; }
++int sign(int line) { return 30 + line * 12; }
++void depth(int test) { gs::write(0x47, 1ull << 16 | static_cast<std::uint64_t>(test) << 17); }
++
++void picture(int n, const Game &game) {
++    const int up = n & 1 ? -8 : 0;
++    const std::uint32_t field = kField[n & 1];
++    depth(1);
++    frame(field, 8, 224), box(0, up, 512, 224 * 16 + up, 0);
++    frame(kPicture, 8, 448);
++    if (game.clears) box(0, up, 512, 448 * 16 + up, 0);
++    for (int y = 0; y < 448; ++y) box(0, y * 16 + up, 400, y * 16 + 16 + up, static_cast<std::uint32_t>(scene(y)));
++    gs::write(0x00, 3), colour(0x00FF00);  // a slanted edge
++    corner(410 * 16, 100 * 16 + up), corner(500 * 16, 130 * 16 + up), corner(410 * 16, 300 * 16 + up);
++    // the step into the field, 16 strips
++    frame(field, 8, 224);
++    gs::write(0x06, kPicture | 8ull << 14 | 9ull << 26 | 9ull << 30 | 1ull << 35), gs::write(0x14, 0x60), gs::write(0x08, 0);
++    gs::write(0x42, 0x64ull | 0x80ull << 32);
++    for (int x = 0; x < 512; x += 32) gs::write(0x00, 6 | 0x10 | 0x40 | 0x100), colour(0x808080), corner(x * 16, up, x * 16, 0), corner((x + 32) * 16, 224 * 16 + up, (x + 32) * 16, 448 * 16);
++    // over the field: a sign of 16 lines squeezed into 8, a line, and what else the game does
++    depth(2);
++    gs::write(0x06, kSign | 1ull << 14 | 6ull << 26 | 6ull << 30 | 1ull << 34 | 1ull << 35), gs::write(0x14, 0), gs::write(0x42, 0x44);
++    gs::write(0x00, 6 | 0x10 | 0x40 | 0x100), colour(0x808080);
++    corner(100 * 16, 40 * 16 + 7 + up, 0, 0, 0xFFFF28), corner(132 * 16, 48 * 16 + 7 + up, 32 * 16 + 1, 16 * 16 + 1, 0xFFFF28);
++    gs::write(0x00, 1), colour(0x0000F0), corner(200 * 16, 60 * 16 + up, 0, 0, 0xFFFF28), corner(300 * 16, 60 * 16 + up, 0, 0, 0xFFFF28);
++    if (game.body) gs::write(0x00, 3), colour(0xFF0000), corner(150 * 16, 90 * 16 + up, 0, 0, 0x100), corner(200 * 16, 90 * 16 + up, 0, 0, 0x9000), corner(150 * 16, 120 * 16 + up, 0, 0, 0x300);
++    if (game.reads) {  // a copy of the picture for later
++        frame(0x3000, 1, 32);
++        gs::write(0x06, kPicture | 8ull << 14 | 9ull << 26 | 9ull << 30 | 1ull << 35), gs::write(0x00, 6 | 0x10 | 0x100), colour(0x808080);
++        corner(0, 0, 100 * 16, 80 * 16), corner(32 * 16, 32 * 16, 132 * 16, 112 * 16);
++    }
++}
++struct Seen {
++    std::vector<std::uint32_t> rgba;
++    std::uint32_t w = 0, h = 0, scale = 1;
++    int red(int x, int row) const { return static_cast<int>(rgba[static_cast<std::size_t>(row) * w + static_cast<std::size_t>(x) * scale] & 255u); }
++};
++Seen shown(std::uint32_t field, bool fields = true) {
++    gs::write_privileged(0x12000000, 0xFF22), gs::write_privileged(0x12000020, fields ? 3 : 0);
++    gs::write_privileged(0x12000090, field / 32 | 8ull << 9);
++    gs::write_privileged(0x120000A0, 0x27C | 0x32ull << 12 | 4ull << 23 | (512ull * 5 - 1) << 32 | (fields ? 447ull : 223ull) << 44);
++    Seen s;
++    if (gs::display(s.rgba, s.w, s.h) && s.w) s.scale = s.w / 512;
++    return s;
++}
++bool is_field(const Seen &s) {  // lines of the scene that lie in one line of the field are one
++    if (s.rgba.empty()) return false;
++    const int n = static_cast<int>(s.scale);
++    int mixed = 0;
++    for (int y = 20; y < 200; ++y) mixed += std::abs(s.red(50, (y * 2) * n) - scene(y * 2)) > 1 || std::abs(s.red(50, (y * 2 + 1) * n) - scene(y * 2 + 1)) > 1;
++    return mixed > 150;
++}
++}  // namespace
++
++int main() {
++    const char *value = std::getenv("PS2_FULL_PICTURE_OVER");
++    const bool on = value && std::strcmp(value, "1") == 0;
++    gs::reset();
++    gs::write(0x1A, 1), gs::write(0x46, 1), gs::write(0x45, 0), gs::write(0x4E, kDepth / 32 | 1ull << 24), gs::write(0x4A, 0);
++    gs::write(0x18, 1792ull * 16 | 1024ull * 16 << 32);
++    depth(1), frame(kSign, 1, 64);
++    for (int v = 0; v < 32; ++v) box(0, v * 16, 64, v * 16 + 16, static_cast<std::uint32_t>(v < 16 ? sign(v) : 250));
++    shown(kField[0]), shown(kField[1]);
++    int n = 0;
++    const auto run = [&](int pictures, const Game &game) {
++        Seen s;
++        for (int i = 0; i < pictures; ++i, ++n) picture(n, game), s = shown(kField[n & 1]);
++        return s;
++    };
++    Seen now = run(8, {});
++    if (now.rgba.empty()) return std::printf("no picture\n"), 1;
++    if (!on) {
++        check(is_field(now), "without the setting the field is shown");
++        std::printf("tall picture test at %ux: %d checks, %d failed\n", now.scale, g_checks, g_failed);
++        return g_failed != 0;
++    }
++    const auto whole = [&](const Seen &s, const std::string &when) {
++        const int k = static_cast<int>(s.scale);
++        check(s.h == 448u * s.scale, when + ": 448 lines at " + std::to_string(k) + "x, " + std::to_string(s.h) + " rows");
++        if (s.h != 448u * s.scale) return;
++        int wrong = 0, lost = 0, line = 0;
++        for (int row = 0; row < 448 * k; ++row) wrong += std::abs(s.red(50, row) - scene(row / k)) > 1;
++        check(wrong == 0, when + ": every line of the scene is its own, " + std::to_string(wrong) + " wrong");
++        std::string rows;
++        for (int y = 81; y < 97; ++y) lost += std::abs(s.red(110, y * k) - sign(y - 81)) > 1, rows += " " + std::to_string(s.red(110, y * k));
++        check(lost == 0, when + ": all 16 lines of the sign, in place:" + rows);
++        check(std::abs(s.red(110, 80 * k) - scene(80)) <= 1 && std::abs(s.red(110, 97 * k) - scene(97)) <= 1, when + ": and the scene above and below it");
++        for (int y = 116; y < 126; ++y) line += s.red(250, y * k) == 0xF0;
++        check(line == 2, when + ": a line of the field is two lines high, " + std::to_string(line));
++    };
++    whole(now, "a picture"), whole(run(1, {}), "the next");
++    const Seen a = run(1, {}), b = run(1, {});
++    std::size_t other = 0;
++    for (std::size_t i = 0; i < a.rgba.size() && i < b.rgba.size(); ++i) other += a.rgba[i] != b.rgba[i];
++    check(a.rgba.size() == b.rgba.size() && other == 0, "two following pictures are the same, " + std::to_string(other) + " pixels differ");
++    whole(shown(kField[(n - 1) & 1]), "shown once more");
++    const Seen memory = shown(kField[(n - 1) & 1], false);  // read as it lies there
++    const int k = static_cast<int>(memory.scale);
++    int wrong = 0;
++    for (int y = 2; y < 222 && k == 1; ++y) {
++        const int up = (n - 1) & 1, want = (scene(y * 2 - 1 + up) + scene(y * 2 + up)) / 2;  // as the console shrinks it, half a line higher in every other picture
++        wrong += std::abs(memory.red(50, y) - want) > 2;
++    }
++    check(memory.h == 224u * memory.scale && wrong == 0, "the field buffer holds the shrunk picture, " + std::to_string(wrong) + " lines wrong");
++    check(memory.red(110, 44 * k) > 60 && std::abs(memory.red(110, 44 * k) - scene(88)) > 1, "with the sign on it");
++    shown(kField[0]), shown(kField[1]);
++    now = run(6, {});
++    whole(now, "after that");
++    Game game;
++    game.body = true;
++    now = run(3, game);
++    check(is_field(now), "a body with depth over the field: the field is shown");
++    check((now.rgba[static_cast<std::size_t>(195 * k) * now.w + 160 * static_cast<std::size_t>(k)] >> 16 & 255u) == 255u, "with the body on it");
++    whole(run(140, {}), "a while later");
++    game = {}, game.clears = false;
++    run(2, game);
++    now = run(4, game);
++    check(is_field(now), "a game that does not clear its picture: the field is shown");
++    whole(run(6, {}), "and when it clears it again");
++    game = {}, game.reads = true;
++    now = run(6, game);
++    check(is_field(now), "a game that reads the picture afterwards: the field is shown");
++    std::printf("tall picture test at %ux: %d checks, %d failed\n", now.scale, g_checks, g_failed);
++    return g_failed != 0;
++}

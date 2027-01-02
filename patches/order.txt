@@ -135,3 +135,5 @@ wheel-page.patch
 auto-by-default.patch
 field-motion-ultra.patch
 squeezed-art.patch
+full-picture.patch
+full-picture-over.patch
