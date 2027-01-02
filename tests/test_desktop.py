@@ -315,14 +315,9 @@ class PlayersPython(unittest.TestCase):
         result = subprocess.run([sys.executable, "-B", str(ROOT / "tests/player_python.py")], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_the_folder_for_the_time_being_goes_away(self):
-        with tempfile.TemporaryDirectory() as temp:
-            with self.assertRaises(ValueError), desktop.scratch(temp) as place:
-                (Path(place) / "misses.txt").write_text("x")
-                raise ValueError
-            self.assertEqual(os.listdir(temp), [])
-            with desktop.scratch(temp) as place:
-                shutil.rmtree(place)  # already gone: no error either
+    def test_the_folder_for_the_time_being(self):
+        result = subprocess.run([sys.executable, "-B", str(ROOT / "tests/scratch_folder.py")], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 class Player(unittest.TestCase):

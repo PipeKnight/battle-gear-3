@@ -120,7 +120,8 @@ saves private (`local/`).
 - The start window of the Windows program ([StartWindow.cs](packaging/StartWindow.cs)) comes from my port of [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) (7babe47) and was first in that of WRC: Rally Evolved.
 - That *Auto* for the resolution waits for the compiler ([auto-compiling.patch](patches/auto-compiling.patch)) comes from my port of TOCA Race Driver 3 (61414bf) by way of WRC II Extreme.
 - That the files never go into the folder of another game ([packaging/GameFolder.cs](packaging/GameFolder.cs)) comes from my Wangan Midnight project and [ps2nr](https://github.com/PipeKnight/ps2nr) (b0b2f75),
-  the rule for a renamed memory card from WRC 3 and 4. The check for Python 3.9 ([tests/player_python.py](tests/player_python.py)) comes from ps2nr too (7662584).
+  the rule for a renamed memory card from WRC 3 and 4. The check for Python 3.9 ([tests/player_python.py](tests/player_python.py)) comes from ps2nr too (7662584), like the
+  folder for the time being that works with it ([tools/scratch.py](tools/scratch.py), 5befb5e).
 - That the disc image is read beside the game ([disc-beside.patch](patches/disc-beside.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b). That the log names what a slow second waited for
   ([slow-second-parts.patch](patches/slow-second-parts.patch)) comes from my ports of Tokyo Xtreme Racer Zero, The Fast and the Furious, Kaido Battle 2 and Rumble Racing.
 - The check of the launcher profile ([check_schema.py](tools/check_schema.py)) comes from the [Rumble Racing](https://github.com/PipeKnight/rumble-racing) project.
