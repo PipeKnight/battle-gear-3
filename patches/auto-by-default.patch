@@ -1,0 +1,69 @@
+Auto for the resolution where the player has chosen nothing (PS2_AUTO_SCALE=default)
+
+By PipeKnight, after a player wrote that the picture is interlaced. The game draws 224 lines for every field. What moves is shown from the newest field alone, so at 1x it has half the lines of the
+picture, with coarse steps that move by half a line with every field. At 2x each field has all 448 lines, and the half line is exactly one of them. But 1x was the
+default, and who did not find the line in the F1 menu stayed there.
+
+With PS2_AUTO_SCALE=default the window starts at 2x and goes down to 1x if the graphics card is too slow, as with PS2_SCALE=2 PS2_AUTO_SCALE=1. PS2_SCALE and the line "scale" in keys.ini, which the F1 menu
+writes, win. Without the word nothing changes. Needs auto-compiling.patch. Test: cmake --build build --target ps2autoscaletest (no game, no graphics card).
+
+diff --git a/host/auto_scale.hpp b/host/auto_scale.hpp
+index aba155b..8ff5d81 100644
+--- a/host/auto_scale.hpp
++++ b/host/auto_scale.hpp
+@@ -3,6 +3,11 @@
+ #include <array>
+ #include <cmath>
+ #include <cstdint>
++#include <string>
++
++// PS2_AUTO_SCALE=default: Auto for a player who has chosen no scale, neither outside (PS2_SCALE) nor in keys.ini. Any choice wins.
++// At 1x a game that draws 224 lines for every field shows only those of what moves, and it looks interlaced; at 2x it has all 448.
++inline bool auto_by_default(const std::string &word, const std::string &outside, int in_file) { return word == "default" && outside.empty() && in_file < 1; }
+ 
+ // Use independent one-second windows. Ignore loading stalls and pauses.
+ // A single downward step per launch avoids repeated VRAM reallocations.
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index 3b97936..12bfb7b 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -468,6 +468,7 @@ std::string default_file_text() {
+         "look = " + std::string(look_word(kDefaultLook)) + "\n"
+         "\n# The inner resolution: 1, 2, 3 or 4 times the console's (sharper, and more work for the graphics chip). Used when the game\n"
+         "# starts; the quick menu (F1) writes it here. The environment variable PS2_SCALE, when it is set, wins over this line.\n"
++        "# Without this line the program that starts the game may leave it to Auto: 2, and 1 if that is too slow.\n"
+         "# scale = 1\n"
+         "\n# Less input lag: on lets no picture wait to be drawn, so a press shows sooner; it can cost speed on slow computers. The quick\n"
+         "# menu (F1) writes it here. PS2_PICTURE_QUEUE (0, 1 or 2 waiting pictures), when it is set, wins.\n"
+diff --git a/host/window.cpp b/host/window.cpp
+index 40a5602..8db1580 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -2691,6 +2691,11 @@ bool open_window(bool fullscreen) {
+     // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else 1. It is read
+     // when the graphics start (run_window, after this), so setting it here is in time.
+     g_scale_locked = !ps2::os::env("PS2_SCALE").empty();
++    if (auto_by_default(ps2::os::env("PS2_AUTO_SCALE"), ps2::os::env("PS2_SCALE"), g_keys.scale)) {
++        ps2::os::set_env("PS2_SCALE", "2");
++        ps2::os::set_env("PS2_AUTO_SCALE", "1");
++        std::fprintf(stderr, "[video] no resolution chosen: 2x, and 1x if that is too slow\n");
++    }
+     if (!g_scale_locked && g_keys.scale >= 1 && g_keys.scale <= 4) {
+         ps2::os::set_env("PS2_SCALE", std::to_string(g_keys.scale));
+         std::fprintf(stderr, "[video] resolution %dx from %s (scale = %d)\n", g_keys.scale, g_keys_path.c_str(), g_keys.scale);
+diff --git a/tests/auto_scale.cpp b/tests/auto_scale.cpp
+index 618ed23..6b3eacd 100644
+--- a/tests/auto_scale.cpp
++++ b/tests/auto_scale.cpp
+@@ -36,5 +36,11 @@ int main() {
+     for (int i = 0; i < 2800; ++i) assert(busy.compiling(calls += 3000));
+     for (int i = 0; i < 10; ++i) assert(busy.compiling(calls += 3000));
+     for (int i = 0; i < 200; ++i) assert(!busy.compiling(calls += 3000));
++
++    // The default of a player who has chosen nothing; a launch option and a line in keys.ini win, and without the word nothing changes.
++    assert(auto_by_default("default", "", 0));
++    for (int scale = 1; scale <= 4; ++scale) assert(!auto_by_default("default", "", scale));
++    assert(!auto_by_default("default", "1", 0) && !auto_by_default("default", "3", 2));
++    assert(!auto_by_default("", "", 0) && !auto_by_default("0", "", 0) && !auto_by_default("1", "", 0));
+     std::puts("auto scale: 0 failed");
+ }

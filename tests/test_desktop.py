@@ -104,6 +104,17 @@ class Input(unittest.TestCase):
             keys.write_bytes(b"start_controls = skates\n")
             self.assertEqual(start()[0], "classic")
 
+    def test_auto_is_only_the_resolution_of_who_chose_none(self):
+        code = "import os; e = os.environ.get; print('scale', e('PS2_SCALE'), e('PS2_AUTO_SCALE'), e('PS2_PAD_PROFILE'), e('PS2_START_SETTINGS')[:14])"
+        for scale, api, said in ((None, "auto", "None default"), (None, "vulkan", "None default"), (None, "software", "None None"), ("auto", "auto", "2 1"), ("1", "auto", "1 0"),
+                                 ("3", "auto", "3 0"), ("low-spec", "auto", "1 0")):
+            with self.subTest(scale=scale, api=api), tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(desktop, "runner_command", return_value=[sys.executable, "-I", "-c", code]):
+                args = argparse.Namespace(data_dir=Path(temp) / "data", api=api, controls=None, window_controls="wheel", size=None, presentation="standard", vsync=None,
+                                          scale=scale, fullscreen=False, no_card=True, frames=None)
+                desktop.play(args, Path(temp), "TEST.ELF", "disc.iso", sys.executable)
+                self.assertIn(f"scale {said} wheel start_controls", next((args.data_dir / "logs").iterdir()).read_text())
+
     def test_the_wheels_lines_are_in_the_form_of_the_engine(self):
         names, labels, buttons = zip(*desktop.WHEEL)
         self.assertEqual((names[:2], buttons[:2]), (("gas", "brake"), (15, 16)))

@@ -514,6 +514,8 @@ def play(args, slot, program, image, compiler):
         env.update(PS2_AUTO_SCALE="0", PS2_SCALE="1", PS2_NO_VU_THREAD="1", PS2_HW_CHECK_THREADS="0", PS2_VU_LIVE_JOBS="1")
     elif args.scale:
         env.update(PS2_SCALE="2" if args.scale == "auto" else args.scale, PS2_AUTO_SCALE="1" if args.scale == "auto" else "0")
+    elif args.api != "software":
+        env["PS2_AUTO_SCALE"] = "default"  # the F1 menu's choice; Auto for a player who has made none, because moving things have half the lines at 1x
     if os.environ.get("PS2_DISC_BESIDE") in ("0", "1"):
         env["PS2_DISC_BESIDE"] = os.environ["PS2_DISC_BESIDE"]  # 0: read the disc image on the game's own thread again
     command = [*runner_command(slot, program, image), "--game-dir", str(data), "--quick-dir", str(data),
@@ -545,7 +547,7 @@ def main():
     p.add_argument("--presentation", choices=("standard", "sdl"), default="standard")
     p.add_argument("--controls", choices=tuple(LAYOUTS), help="default: the choice in the F1 menu, at first classic")
     p.add_argument("--window-controls", choices=tuple(LAYOUTS), help=argparse.SUPPRESS)  # from the start window; F1 and F6 may still change it
-    p.add_argument("--scale", choices=("auto", "1", "2", "3", "4", "low-spec"), help="default: the choice in the F1 menu")
+    p.add_argument("--scale", choices=("auto", "1", "2", "3", "4", "low-spec"), help="default: the choice in the F1 menu, at first auto")
     p.add_argument("--size", metavar="WIDTHxHEIGHT")
     p.add_argument("--fullscreen", action="store_true")
     p.add_argument("--vsync", choices=("on", "off"))

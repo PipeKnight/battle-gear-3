@@ -61,6 +61,7 @@ On Linux and macOS, `BATTLE_GEAR_3_DATA` or `--data-dir` names another folder. G
   holding Escape ends a race. The other keys are under F1, Keys. A `keys.ini` of an older version gets this layout only if no key was changed in it.
 - **F1**, or Select and Start together, opens the menu: quick saves, picture, resolution, display settings, keys, quit. It also holds the game; a race has no pause of its own. A note at the start names the key.
 - **Display settings** in F1 holds full screen, window size, VSync, less input lag and the pictures a second. A change counts at once and is kept in `keys.ini`. With VSync off each picture is shown without waiting for the screen, so it may tear. *Less input lag* lets no picture wait to be drawn; it can cost speed on slow PCs. Until you choose, the game runs as before. `--vsync on` or `off` at the start wins over the menu, which then says so.
+- **Resolution** in F1 goes from 1x, as on the PS2, upwards. The game draws half the lines for every picture, so at 1x what moves looks interlaced; from 2x on it has all its lines. From the version after 1.0.3 on the game starts at 2x if you have chosen nothing, and goes to 1x if that is too slow.
 - Controllers are known by their model, many of them through the community's list. One that is not known joins when you press a button on it. If its buttons are in the wrong places, F1, Change keys
   swaps them.
 - `--controls racing-triggers` puts accelerator and brake on the triggers and leaves the buttons free. The triggers are analog: the

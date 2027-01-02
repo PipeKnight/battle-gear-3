@@ -843,6 +843,21 @@ start window and the game the later choice counts. The page has 15 lines for thi
 
 Not tried: a real wheel. Force feedback is not there; the disc has Logitech's wheel driver (`LGDEV.IRX`), which the game's own forces would come through.
 
+## 2 January 2027: "interlaced" (branch next, not released)
+
+A player wrote that the picture is interlaced and should be progressive ([issue 2](https://github.com/PipeKnight/battle-gear-3/issues/2)). The game draws 224 lines for each field and moves every second one by half a line, see "Text on two fields" above. The window mixes the two
+fields where the picture stands still and shows the newest one alone where it moves. Pictures of the window at 128 km/h, on a software Vulkan driver, with an engine whose field code is that of 1.0.3:
+
+| Scale | Still parts (instruments, lettering) | Moving parts (road, rails, other cars) |
+|---|---|---|
+| 1x, the default up to 1.0.3 | complete | 224 lines: coarse steps, half a line higher or lower in every other picture |
+| 2x | complete | 448 lines, without these steps |
+
+The pictures show no combing, no double edges and no picture of half height. The repairs of my other ports do not fit: this one already has the field patches, and the game does not shrink a larger picture that could be shown instead.
+
+So the lines are there from 2x on, but nobody got 2x without choosing it. [auto-by-default.patch](../patches/auto-by-default.patch) makes Auto (2x, and 1x if that is too slow) the default of a player who has chosen no resolution. `--scale`, the launcher's choice and the one in the
+F1 menu win, and with `--api software` nothing changes. `ps2autoscaletest` and a unit test check the rule. Not tried: how it looks in motion on a screen, and how long a slow graphics card takes to get back to 1x in this game.
+
 ## Before the next version
 
 The draft of its text is [RELEASE-1.0.4.md](RELEASE-1.0.4.md). `NEXT` in `tools/package.py` is still 1.0.3. What the real disc has to show, first without a graphics card. **The first three rows passed on 1 January 2027** with the package of 73a2d1a; a version that changes more has to repeat them:
