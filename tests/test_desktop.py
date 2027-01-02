@@ -708,5 +708,30 @@ class Player(unittest.TestCase):
         self.assertNotEqual(version("9.9.9").returncode, 0)
 
 
+class PackageTests(unittest.TestCase):
+    """tools/check_package.py runs all of the engine's tests, also after one that failed, and fails at the end."""
+
+    def test_all_run_and_the_failures_are_named(self):
+        import check_package
+        codes = {"one": 0, "two": 3, "three": 0, "four": None, "five": 0}
+        ran = []
+
+        def stand_in(command, *, timeout, env, **_):
+            name = Path(command[0]).name.removesuffix(check_package.EXE)
+            ran.append((name, env.get("PS2_SCALE"), command[1:]))
+            if codes[name] is None:
+                raise subprocess.TimeoutExpired(command, timeout)
+            return argparse.Namespace(returncode=codes[name])
+        with mock.patch.object(check_package.subprocess, "run", stand_in), contextlib.redirect_stdout(io.StringIO()) as said:
+            tests = check_package.Tests(Path("work"))
+            for name in codes:
+                tests.run(name, "late", env={"A": "1"}, PS2_SCALE="2")
+            with self.assertRaises(SystemExit) as end:
+                tests.finish()
+        self.assertEqual(ran, [(name, "2", ["late"]) for name in codes])
+        self.assertIn("2 tests failed:\n  two late PS2_SCALE=2\n  four late PS2_SCALE=2", str(end.exception))
+        self.assertIn("two late PS2_SCALE=2: exit 3", said.getvalue())
+        check_package.Tests(Path("work")).finish()  # nothing failed: nothing happens
+
 if __name__ == "__main__":
     unittest.main()

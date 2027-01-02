@@ -173,10 +173,10 @@ index 11d6fdc..dcd0133 100644
          // copies kept to answer the next read (and the ranges that are read a frame late) start again, as in a program that was
 diff --git a/runtime/src/gs/tall_picture.hpp b/runtime/src/gs/tall_picture.hpp
 new file mode 100644
-index 0000000..f1ce55f
+index 0000000..cdc5182
 --- /dev/null
 +++ b/runtime/src/gs/tall_picture.hpp
-@@ -0,0 +1,343 @@
+@@ -0,0 +1,352 @@
 +// PS2_FULL_PICTURE_OVER=1 (with PS2_FULL_PICTURE=1): the whole picture also for games that draw their instruments and letters AFTER shrinking it.
 +//
 +// full_picture.hpp shows the whole picture of a game that draws 448 lines and then shrinks them into a field of 224 for the TV. It gives up when something is drawn
@@ -225,7 +225,7 @@ index 0000000..f1ce55f
 +        if (where_ == Where::elsewhere) [[likely]] return emit(s, needed);
 +        if (where_ == Where::reads) {  // the game uses the picture or the field as a texture
 +            if (stage_ != Stage::idle) finish(s, generation, emit, keep), look(s, generation);
-+            proof_ = 0, watching_ = false;
++            distrust(s, generation);
 +            return emit(s, needed);
 +        }
 +        if (where_ == Where::picture) {
@@ -254,7 +254,7 @@ index 0000000..f1ce55f
 +            else emit(s, needed);
 +            if (covered_ >= width_ * (height_ / 2)) {
 +                if (trusted_) stage_ = Stage::whole;
-+                else stage_ = Stage::idle, watching_ = true, cleared_ = 0;
++                else stage_ = Stage::idle, watching_ = true, cleared_ = 0, end_lift(s, generation);
 +            }
 +            return;
 +        }
@@ -274,7 +274,7 @@ index 0000000..f1ce55f
 +        const bool picture = meets(source_.fbp, blocks(source_.height, source_.psm));
 +        if (stage_ != Stage::idle && (picture || meets(field_, blocks(height_ / 2, source_.psm)))) finish(s, generation, emit, keep);
 +        if (written && kept_ && meets(kept_field_, blocks(height_ / 2, source_.psm))) kept_ = false, drop();
-+        if (picture) proof_ = 0, watching_ = false;
++        if (picture) distrust(s, generation);
 +    }
 +
 +    // The display is about to read block `fbp`, or everything is about to be saved (`all`)
@@ -404,7 +404,7 @@ index 0000000..f1ce55f
 +        const auto first = [](int v) { return (v + 15) >> 4; };
 +        const auto clip = [&](int shift, int v) { return std::clamp(v, static_cast<int>(c.scissor >> shift & 0x7FFu), static_cast<int>(c.scissor >> (shift + 16) & 0x7FFu) + 1); };
 +        const bool opaque = (s.prim & 7u) == 6 && !(attr & 0x50u) && !(c.test & 0x4001u) && ((c.test >> 17) & 3u) == 1 && !(c.frame >> 32) && x1 > x0 && y1 > y0;
-+        if (!opaque) return void((proof_ = 0, watching_ = false));
++        if (!opaque) return distrust(s, generation);
 +        if (!cleared_) next_lift_ = y0 < 0 && y0 > -16 && y1 > 0 ? y0 : 0;
 +        cleared_ += static_cast<std::uint32_t>(std::max(std::min(clip(0, first(x1)), static_cast<int>(width_)) - clip(0, first(x0)), 0) *
 +                                               std::max(std::min(clip(32, first(y1)), static_cast<int>(source_.height)) - clip(32, first(y0)), 0));
@@ -415,6 +415,16 @@ index 0000000..f1ce55f
 +        if (lift != lift_) put_back(s, generation), lift_ = lift, seen_ = ~generation;
 +    }
 +    int lift_now(const State &s) const { return moved_[(attributes(s) >> 9) & 1u].set ? lift_ : 0; }
++
++    // The half line belongs to one picture, from the shape that clears it to the step into the field. What comes later is drawn where the game wants it.
++    void end_lift(State &s, std::uint32_t &generation) {
++        if (lift_ || moved_[0].set || moved_[1].set) put_back(s, generation);
++        lift_ = 0;
++    }
++    void distrust(State &s, std::uint32_t &generation) {
++        proof_ = 0, watching_ = false;
++        end_lift(s, generation);
++    }
 +
 +    void put_back(State &s, std::uint32_t &generation) {
 +        for (int n = 0; n < 2; ++n)
@@ -490,6 +500,7 @@ index 0000000..f1ce55f
 +        stage_ = Stage::idle;
 +        if (whole) keep(source_, field_, height_), kept_ = true, kept_field_ = field_;
 +        make_up(s, generation, emit);
++        end_lift(s, generation);
 +        if (whole) watching_ = true, cleared_ = 0;
 +        else proof_ = 0;
 +    }
@@ -500,9 +511,7 @@ index 0000000..f1ce55f
 +            stage_ = Stage::idle;
 +            make_up(s, generation, emit);
 +            if (trusted_) pause_ = 120;
-+            proof_ = 0, watching_ = false;
-+            put_back(s, generation);
-+            lift_ = 0;
++            distrust(s, generation);
 +        }
 +        emit(s, needed);
 +    }
@@ -522,10 +531,10 @@ index 0000000..f1ce55f
 +}
 diff --git a/tests/tall_picture.cpp b/tests/tall_picture.cpp
 new file mode 100644
-index 0000000..9b782f5
+index 0000000..8ae7902
 --- /dev/null
 +++ b/tests/tall_picture.cpp
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,195 @@
 +// PS2_FULL_PICTURE_OVER (gs/tall_picture.hpp) with a made-up game: it draws 448 lines, every other picture half a line higher, shrinks them into one of two fields of 224 lines
 +// and draws a sign and a line over the field. The window has to show the whole picture with the sign on it, the same in following pictures, and the field buffer has to hold
 +// the same, shrunk. A game that does not clear its picture, or draws a body with depth over the field, has to look as without the setting. No game data. Runs with the
@@ -688,6 +697,16 @@ index 0000000..9b782f5
 +        run(6, {});
 +        return s;
 +    };
++    const auto both = [&](const Game &game, const std::string &what, const auto &same) {  // the last good picture is once one field, once the other
++        for (int shift = 0; shift < 2; ++shift) {
++            const Seen as = without(game);
++            if (shift) run(1, {});
++            Seen s = run(4, game);
++            if (shift) s = run(1, game);
++            same(s, as, what + (shift ? ", begun with the other field" : ""));
++            run(6, {});
++        }
++    };
 +    const auto same = [&](const Seen &s, const Seen &as, const std::string &what) {
 +        const std::size_t d = differ(s, as);
 +        check(is_field(as) && d == 0, what + ": the field is shown, as without the setting, " + std::to_string(d) + " pixels differ");
@@ -704,12 +723,10 @@ index 0000000..9b782f5
 +    for (int i = 0; i < 130; ++i) gs::present();  // pictures of the display go by
 +    whole(run(6, {}), "a while later");
 +    game = {}, game.clears = false;
-+    as = without(game);
-+    same(run(4, game), as, "a game that does not clear its picture");
-+    whole(run(6, {}), "and when it clears it again");
++    both(game, "a game that does not clear its picture", same);
++    whole(run(2, {}), "and when it clears it again");
 +    game = {}, game.reads = true;
-+    as = without(game);
-+    same(run(4, game), as, "a game that reads the picture afterwards");
++    both(game, "a game that reads the picture afterwards", same);
 +    std::printf("tall picture test at %ux: %d checks, %d failed\n", now.scale, g_checks, g_failed);
 +    return g_failed != 0;
 +}

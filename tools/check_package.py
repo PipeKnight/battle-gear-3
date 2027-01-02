@@ -48,6 +48,33 @@ def first_unit(work, compiler):
     print(f"Package: a program of the first vector unit translated and compiled, {len(files)} files")
 
 
+EXE = ".exe" if os.name == "nt" else ""
+
+
+class Tests:
+    """The engine's own tests. One that fails does not keep the others from running; finish() ends the check if any did."""
+
+    def __init__(self, work):
+        self.work, self.failed = work, []
+
+    def run(self, name, *options, most=120, quiet=False, env=None, **settings):
+        said = " ".join([name, *options, *(f"{key}={value[:24]}" for key, value in settings.items())])
+        try:
+            code = subprocess.run([self.work / f"build/{name}{EXE}", *options], cwd=self.work, timeout=most, stdout=subprocess.DEVNULL if quiet else None,
+                                  env=dict(os.environ if env is None else env, **settings)).returncode
+        except subprocess.TimeoutExpired:
+            code = f"none, stopped after {most} s"
+        except OSError as error:
+            code = f"none, {error}"
+        if code:
+            self.failed.append(said)
+            print(f"Package: TEST FAILED: {said}: exit {code}", flush=True)
+
+    def finish(self):
+        if self.failed:
+            raise SystemExit(f"Package: {len(self.failed)} tests failed:\n  " + "\n  ".join(self.failed))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("support", type=Path, help="the support folder of an unpacked package")
@@ -110,30 +137,28 @@ def main():
             if not extra and (code or "[peek] 00101000: 00005AA5" not in text):
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
         subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2startsettingstest", "ps2wheelpagetest", "ps2squeezedarttest", "ps2fullpicturetest", "ps2tallpicturetest", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2vuroundtest", "ps2vucleanuptest"], check=True)
-        for test in ("ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2startsettingstest", "ps2wheelpagetest"):
-            subprocess.run([work / f"build/{test}{desktop.EXE}"], cwd=work, check=True, timeout=120)
-        subprocess.run([work / f"build/ps2discbesidetest{desktop.EXE}", "late"], cwd=work, check=True, timeout=240)  # as on a busy computer
-        subprocess.run([work / ("build/ps2fieldmotiontest" + desktop.EXE)], cwd=work, check=True, timeout=120)
+        tests = Tests(work)
+        for name in ("ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2startsettingstest", "ps2wheelpagetest"):
+            tests.run(name)
+        tests.run("ps2discbesidetest", "late", most=240)  # as on a busy computer
+        tests.run("ps2fieldmotiontest")
         # at these scales where there is a graphics card or a driver that stands in for one, else at 1x with the software renderer; the last line says which
         drawn = dict(env, PS2_GS="gpu", PS2_AUTO_SCALE="0", PS2_GPU_SOFTWARE_ADAPTER="1")
         for scale, art in (("1", "1"), ("2", "1"), ("3", "1"), ("2", "0")):
-            subprocess.run([work / ("build/ps2squeezedarttest" + desktop.EXE)], cwd=work, check=True, timeout=300, env=dict(drawn, PS2_SCALE=scale, PS2_SQUEEZED_ART=art))
+            tests.run("ps2squeezedarttest", most=300, env=drawn, PS2_SCALE=scale, PS2_SQUEEZED_ART=art)
         full = {"PS2_FULL_PICTURE": "1"}
-        subprocess.run([work / ("build/ps2fullpicturetest" + desktop.EXE)], cwd=work, check=True, timeout=300, env=dict(env, PS2_GS="cpu", **full))
+        tests.run("ps2fullpicturetest", most=300, env=env, PS2_GS="cpu", **full)
         for extra in ({"PS2_GS": "cpu"}, {"PS2_SCALE": "1"}, {"PS2_SCALE": "2"}, *(({"PS2_SCALE": "3"},) if os.name != "nt" else ())):  # Windows draws very slowly without a card
-            subprocess.run([work / ("build/ps2tallpicturetest" + desktop.EXE)], cwd=work, check=True, timeout=600, env=dict(drawn, PS2_FULL_PICTURE_OVER="1", **full, **extra))
-        subprocess.run([work / ("build/ps2tallpicturetest" + desktop.EXE)], cwd=work, check=True, timeout=300, env=dict(env, PS2_GS="cpu"))
-        subprocess.run([work / ("build/ps2startsdltest" + desktop.EXE)], cwd=work, check=True, timeout=120)
-        subprocess.run([work / ("build/ps2frameclocktest" + desktop.EXE)], cwd=work, check=True, timeout=120)
-        subprocess.run([work / ("build/ps2uploadtest" + desktop.EXE)], cwd=work, check=True, timeout=120)
-        subprocess.run([work / ("build/ps2vuroundtest" + desktop.EXE)], cwd=work, check=True, timeout=300)
-        subprocess.run([work / ("build/ps2vucleanuptest" + desktop.EXE)], cwd=work, check=True, timeout=300)
+            tests.run("ps2tallpicturetest", most=600, env=drawn, PS2_FULL_PICTURE_OVER="1", **full, **extra)
+        tests.run("ps2tallpicturetest", most=300, env=env, PS2_GS="cpu")
+        for name, most in (("ps2startsdltest", 120), ("ps2frameclocktest", 120), ("ps2uploadtest", 120), ("ps2vuroundtest", 300), ("ps2vucleanuptest", 300)):
+            tests.run(name, most=most)
         stick, lines = {"PS2_PAD_PEDAL_STICK": desktop.PEDALS}, {"PS2_WHEEL_ACTIONS": desktop.wheel_lines()}
         for layout, extra in (("classic", {}), ("racing-triggers", {}), ("racing-triggers", stick), ("wheel", {}), ("wheel", stick), ("wheel", lines), ("wheel", stick | lines)):
-            subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=120, stdout=subprocess.DEVNULL, env=dict(env, PS2_PAD_PROFILE=layout, **extra))
+            tests.run("ps2padtest", quiet=True, env=env, PS2_PAD_PROFILE=layout, **extra)
         listed = args.support.resolve() / "third_party/gamecontrollerdb/gamecontrollerdb.txt"  # every 8BitDo entry of the list
-        subprocess.run([work / ("build/ps2padtest" + desktop.EXE)], cwd=work, check=True, timeout=240, stdout=subprocess.DEVNULL,
-                       env=dict(env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows"))
+        tests.run("ps2padtest", most=240, quiet=True, env=env, PS2_PAD_LIST=str(listed), PS2_PAD_LIST_PLATFORM="Windows")
+        tests.finish()
         print("Package: controller tests passed for the classic, racing trigger and wheel layouts, with the pedals on the right stick and this game's lines of the page Steering wheel, and for the list of controllers")
 
 
