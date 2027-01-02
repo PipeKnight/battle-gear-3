@@ -62,17 +62,27 @@ class GameFolder {
         return false;
     }
 
+    // The title in the text that the start program leaves in a game's folder, or null. It counts before the memory cards, which a player can rename.
+    static string TitleIn(string folder) {
+        try {
+            if (Marked(folder, About)) {
+                string first;
+                using (var file = new StreamReader(Path.Combine(folder, About))) first = (file.ReadLine() ?? "").Trim();
+                if (first.Length > 0) return first;
+            }
+        } catch (IOException) {
+        } catch (UnauthorizedAccessException) {}
+        return null;
+    }
+
     // Whether this is the folder of another game of this kind: its text names another one, or it has only other memory cards beside what every such game
     // leaves. Loose memory cards alone, as an emulator keeps them, are no such folder. A player may have renamed the card in this game's own folder, which
     // its text or its name still tells.
     bool Others(string folder) {
         string card = Array.Find(marks, mark => mark.EndsWith(".ps2", StringComparison.OrdinalIgnoreCase));
         if (!Directory.Exists(folder) || Marked(folder, Unfinished) || (card != null && Marked(folder, card))) return false;
-        if (Marked(folder, About)) {
-            string first;
-            using (var file = new StreamReader(Path.Combine(folder, About))) first = (file.ReadLine() ?? "").Trim();
-            if (first.Length > 0) return first != title;
-        }
+        string whose = TitleIn(folder);
+        if (whose != null) return whose != title;
         return card != null && !String.Equals(Path.GetFileName(folder.TrimEnd('\\')), name, StringComparison.OrdinalIgnoreCase) &&
             Directory.GetFiles(folder, "*.ps2").Length > 0 &&
             (Marked(folder, "keys.ini") || Marked(folder, "disc.txt") || Directory.Exists(Path.Combine(folder, "cache")));
