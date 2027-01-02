@@ -853,10 +853,21 @@ fields where the picture stands still and shows the newest one alone where it mo
 | 1x, the default up to 1.0.3 | complete | 224 lines: coarse steps, half a line higher or lower in every other picture |
 | 2x | complete | 448 lines, without these steps |
 
-The pictures show no combing, no double edges and no picture of half height. The repairs of my other ports do not fit: this one already has the field patches, and the game does not shrink a larger picture that could be shown instead.
-
-So the lines are there from 2x on, but nobody got 2x without choosing it. [auto-by-default.patch](../patches/auto-by-default.patch) makes Auto (2x, and 1x if that is too slow) the default of a player who has chosen no resolution. `--scale`, the launcher's choice and the one in the
+Nobody got 2x without choosing it. [auto-by-default.patch](../patches/auto-by-default.patch) makes Auto (2x, and 1x if that is too slow) the default of a player who has chosen no resolution. `--scale`, the launcher's choice and the one in the
 F1 menu win, and with `--api software` nothing changes. `ps2autoscaletest` and a unit test check the rule. Not tried: how it looks in motion on a screen, and how long a slow graphics card takes to get back to 1x in this game.
+
+The player then sent a log from 4x and 6x ([issue 4](https://github.com/PipeKnight/battle-gear-3/issues/4)), so the default was not what they saw. Following pictures of the window at 3x and 4x, and a list of everything the game draws for one picture, show three more causes:
+
+| What a player sees | Cause | State |
+|---|---|---|
+| Letters and the running time flicker at every scale | The game squeezes 16 lines of a letter into 8 lines of a field without filtering. Each field had every other line of a letter, also at 4x | Repaired with [squeezed-art.patch](../patches/squeezed-art.patch). Two following pictures at 3x show whole letters. Started with the changed drawing program in an engine of 1.0.3, not yet with the finished package |
+| At 6x and 8x everything that moves is visible twice | Above 4x the window kept two fields and mixed them everywhere | [field-motion-ultra.patch](../patches/field-motion-ultra.patch) keeps four there too. Seen at 6x in Tokyo Xtreme Racer Zero, not in this game. A software driver with room for 128 MB has the old fault at 4x as well |
+| The road has half the lines one expects, at every scale | The game draws its 3D picture with 448 lines and then shrinks it into 224 for the field, before it draws the instruments and letters over it | **Open.** `full-picture.patch` of my Enthusia port shows the large picture, but would leave out the instruments; it has to learn to draw them on the large picture too |
+
+An earlier version of this section said that the game does not shrink a larger picture. That was wrong.
+
+**6x instead of 4x** costs 2.25 times as many pixels. In the player's log (GeForce RTX 3070 Ti) 4x held 60 and 6x gave 31 to 44 pictures a second, mostly 35, without a wait for the card's values. One race picture at 4x takes 15 drawing
+steps, ended only by full buffers and uploads, and the drawing is 86 % of the work on a software driver. So no needless cuts as in Enthusia were found, and the mipmap patch from there does not help: the game drew without mipmaps. Not measured: this on a real card.
 
 ## Before the next version
 

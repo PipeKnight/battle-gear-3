@@ -71,7 +71,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsdl2-dev ninja-build
+          sudo apt-get install -y libsdl2-dev ninja-build mesa-vulkan-drivers  # the last one draws on the processor, for the tests of the picture
       - name: Install build tools (macOS)
         if: runner.os == 'macOS'
         run: |

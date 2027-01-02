@@ -116,6 +116,7 @@ saves private (`local/`).
 - The rule that keeps lettering complete in front of a moving picture ([field-motion-text.patch](patches/field-motion-text.patch)) comes from the Wangan Midnight project.
 - That the compilers end with the game ([stop-compilers.patch](patches/stop-compilers.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) and my port of WRC II Extreme.
 - The page for steering wheels ([wheel-page.patch](patches/wheel-page.patch)) comes from my port of [Enthusia Professional Racing](https://github.com/PipeKnight/enthusia-professional-racing) (1a9b4eb).
+- That four fields are kept above 4x too ([field-motion-ultra.patch](patches/field-motion-ultra.patch)) comes from my port of Tokyo Xtreme Racer Zero by way of Enthusia Professional Racing (8abc101).
 - The start window of the Windows program ([StartWindow.cs](packaging/StartWindow.cs)) comes from my port of [WRC II Extreme](https://github.com/PipeKnight/wrc-2-extreme) (7babe47) and was first in that of WRC: Rally Evolved.
 - That *Auto* for the resolution waits for the compiler ([auto-compiling.patch](patches/auto-compiling.patch)) comes from my port of TOCA Race Driver 3 (61414bf) by way of WRC II Extreme.
 - That the disc image is read beside the game ([disc-beside.patch](patches/disc-beside.patch)) comes from [ps2nr](https://github.com/PipeKnight/ps2nr) (dfd8b2b). That the log names what a slow second waited for

@@ -1,0 +1,54 @@
+PS2_FIELD_MOTION above 4x. With 6 and 8 times the resolution only two fields were kept, the window mixed them everywhere, and whatever moves was visible
+twice. Four are kept there too now, for half as much memory again (720 instead of 576 MiB at 6x). A graphics card without that room keeps the resolution
+and mixes two as before (PS2_TEST_REJECT_ULTRA=four tries that).
+
+From my port of Tokyo Xtreme Racer Zero, unchanged.
+
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -134,8 +134,9 @@ std::uint64_t g_measured_ns = 0, g_measured = 0, g_total_passes = 0;
+ WGPUDevice g_device = nullptr;
+ WGPUQueue g_queue = nullptr;
+ // How many of the newest pictures the scratch buffer holds behind its copy of the memory: two, or four with PS2_FIELD_MOTION where they fit
++std::atomic<std::uint32_t> g_two_fields{0};  // a bit for each scale whose four fields found no room on the card (reserve_scale)
+ std::uint32_t fields_held(std::uint32_t scale) {
+-    if (!field_motion() || scale > 4) return 2;
++    if (!field_motion() || (g_two_fields.load() >> scale & 1u)) return 2;
+     static std::uint64_t most = 0;
+     if (WGPULimits limits = WGPU_LIMITS_INIT; !most && wgpuDeviceGetLimits(g_device, &limits) == WGPUStatus_Success)
+         most = std::min<std::uint64_t>(limits.maxStorageBufferBindingSize, limits.maxBufferSize);
+@@ -5450,7 +5451,7 @@ static bool scope_ok(bool *rejected = nullptr) {
+     return result.load() > 0;
+ }
+ 
+-static bool reserve_scale(unsigned requested, NativeBuffers &pending) {
++static bool reserve_fields(unsigned requested, NativeBuffers &pending) {
+     WGPULimits limits = WGPU_LIMITS_INIT;
+     const std::uint64_t scratch = scratch_bytes(requested), memory = static_cast<std::uint64_t>(kMemorySize) * requested * requested;
+     if (wgpuDeviceGetLimits(g_device, &limits) != WGPUStatus_Success ||
+@@ -5466,7 +5467,7 @@ static bool reserve_scale(unsigned requested, NativeBuffers &pending) {
+     pending.scratch = make_buffer(scratch, WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc | WGPUBufferUsage_CopyDst);
+     pending.readback = make_buffer(memory, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst);
+     if (!scope_ok() || !pending.vram || !pending.scratch || !pending.readback ||
+-        os::env("PS2_TEST_REJECT_ULTRA") == "1") {
++        os::env("PS2_TEST_REJECT_ULTRA") == "1" || (os::env("PS2_TEST_REJECT_ULTRA") == "four" && scratch > 2 * memory)) {
+         pending.clear();
+         std::fprintf(stderr, "[gpu] %ux buffer reservation failed\n", requested);
+         return false;
+@@ -5475,6 +5476,15 @@ static bool reserve_scale(unsigned requested, NativeBuffers &pending) {
+     return true;
+ }
+ 
++// Above 4x four fields need half as much memory again as two (PS2_FIELD_MOTION). A card without that room keeps the resolution and mixes two.
++static bool reserve_scale(unsigned requested, NativeBuffers &pending) {
++    if (reserve_fields(requested, pending)) return true;
++    if (fields_held(requested) != 4) return false;
++    g_two_fields |= 1u << requested;
++    std::fprintf(stderr, "[gpu] %ux again with two fields instead of four\n", requested);
++    return reserve_fields(requested, pending);
++}
++
+ static void install_scale(NativeBuffers &pending) {
+     g_vram = pending.vram;
+     g_scratch = pending.scratch;

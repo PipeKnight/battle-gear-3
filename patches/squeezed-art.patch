@@ -1,0 +1,199 @@
+Letters and menus keep all their lines in every field at a higher resolution (PS2_SQUEEZED_ART=1)
+
+By PipeKnight, after a player's report of an interlaced picture in Battle Gear 3 at 4x. The game draws its letters and menus, made for 448 lines, straight into a
+field of 224 lines, without filtering. On the console one field shows every other line of a letter and the next field the lines between. The sprite read its texture
+once for every line of the console, also at a higher inner resolution, so that at any scale half the lines of a letter were missing and came back in the next field:
+letters flickered, and running figures, which never stand still, always showed only half of themselves. With the setting the finer lines read the lines between.
+
+Only sprites without filtering that put at least one and a half texture lines on a line of the console, the right way up. At 1x nothing changes. Off without the
+setting. Test: cmake --build build --target ps2squeezedarttest, then PS2_GS=gpu PS2_SCALE=4 PS2_SQUEEZED_ART=1 build/ps2squeezedarttest, with a graphics card or a
+software Vulkan driver (PS2_GPU_SOFTWARE_ADAPTER=1). No game data.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 8f6f188..2f2fe67 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -191,6 +191,10 @@ if(NOT EMSCRIPTEN)
+ endif()
+ # the IOP thread manager tested through a synthetic module, no game needed: ninja ps2thbasetest
+ if(NOT EMSCRIPTEN)
++    # art squeezed into the lines of one field keeps all its lines at a higher resolution (PS2_SQUEEZED_ART, no game data): cmake --build build --target ps2squeezedarttest
++    add_executable(ps2squeezedarttest EXCLUDE_FROM_ALL tests/squeezed_art.cpp)
++    target_include_directories(ps2squeezedarttest PRIVATE runtime/src)
++    target_link_libraries(ps2squeezedarttest PRIVATE ps2runtime)
+     # when Auto goes from 2x to 1x (no game data): cmake --build build --target ps2autoscaletest
+     add_executable(ps2autoscaletest EXCLUDE_FROM_ALL tests/auto_scale.cpp)
+     target_include_directories(ps2autoscaletest PRIVATE host)
+diff --git a/runtime/src/gs/gpu/gpu.cpp b/runtime/src/gs/gpu/gpu.cpp
+index 216222e..9ea48be 100644
+--- a/runtime/src/gs/gpu/gpu.cpp
++++ b/runtime/src/gs/gpu/gpu.cpp
+@@ -5784,6 +5784,7 @@ static bool compile_pipelines(std::uint32_t requested_scale) {
+     const bool has_mip = shader_text.empty() || shader_text.find("override HAS_MIP") != std::string::npos;
+     const bool has_sharp = shader_text.empty() || shader_text.find("override SHARP") != std::string::npos;
+     const bool has_edges = shader_text.empty() || shader_text.find("override EDGE_CLAMP") != std::string::npos;
++    const bool has_squeezed = shader_text.empty() || shader_text.find("override SQUEEZED_ART") != std::string::npos;
+     const bool has_strips = shader_text.empty() || shader_text.find("override STRIPS") != std::string::npos;
+     const bool has_split = shader_text.empty() || shader_text.find("override SPLIT") != std::string::npos;
+     if (g_split && !has_split) {  // a shader from a file without SPLIT: whole tiles
+@@ -5801,6 +5802,7 @@ static bool compile_pipelines(std::uint32_t requested_scale) {
+     const int scale = static_cast<int>(requested_scale), tile = g_tile;
+     const std::uint32_t sharp = g_sharp_2d;
+     const bool edges = g_scale_edges;
++    const bool squeezed = os::env("PS2_SQUEEZED_ART") == "1";
+     // `mip`: the draw program that reads mipmap levels (HAS_MIP in gs.wgsl); without it the program is the plain one. `strips`: the draw program for
+     // lists per strip (STRIPS in gs.wgsl, PS2_GPU_STRIPS)
+     auto make_pipeline = [=](int entry, bool mip, bool strips = false, bool color32 = false) {
+@@ -5825,6 +5827,7 @@ static bool compile_pipelines(std::uint32_t requested_scale) {
+         set(has_fma, "EXPLICIT_FMA", explicit_fma ? 1.0 : 0.0);
+         set(has_sharp, "SHARP", static_cast<double>(sharp));
+         set(has_edges, "EDGE_CLAMP", edges ? 1.0 : 0.0);
++        set(has_squeezed && squeezed, "SQUEEZED_ART", 1.0);
+         set(road_options && entry == kRaster, "AF_TAPS", static_cast<double>(taps));
+         set(road_options && entry == kRaster, "MIP_MODE", static_cast<double>(mip_mode));
+         set(has_mip, "HAS_MIP", mip ? 1.0 : 0.0);
+diff --git a/runtime/src/gs/gpu/gs.wgsl b/runtime/src/gs/gpu/gs.wgsl
+index 5a58a50..31fa91e 100644
+--- a/runtime/src/gs/gpu/gs.wgsl
++++ b/runtime/src/gs/gpu/gs.wgsl
+@@ -914,6 +914,11 @@ override SHARP: u32 = 0u;
+ // A 2D piece drawn as two triangles reads its texture only within the native pixels it covers when upscaled, as a sprite does (shade_at;
+ // PS2_SCALE_EDGES=0 turns it off)
+ override EDGE_CLAMP: bool = true;
++// PS2_SQUEEZED_ART=1, for games that draw 224 lines for every field and squeeze their letters and menus, drawn for 448, into them: a field shows
++// every other line of a letter, the next field the lines between. Upscaled, a sprite without filtering read its texture once for every line of
++// the console, so that even at 4x half the lines of a letter were missing and came back in the next field: it flickered. With the setting the
++// finer lines read the lines between, and each field has the whole letter.
++override SQUEEZED_ART: bool = false;
+ var<private> sharp_sprite: bool = false;
+ var<private> upscaled_source: bool = false;
+ 
+@@ -1740,8 +1745,11 @@ fn shade_at(p: u32, setups: u32, mips: u32, x: i32, y: i32, k: u32, px: f32, py:
+             if (point && abs(du) >= abs(dx) * 0.999) {
+                 ux = f32(x);
+             }
++            // Art that a game squeezes into the lines of one field: see SQUEEZED_ART. Each finer line reads its own place, and `last` keeps it off
++            // the texels behind the sprite.
++            let squeezed = SQUEEZED_ART && SCALE > 1u && point && !upscaled_source && dy > 0.0 && dv >= dy * 1.5;
+             if (point && abs(dv) >= abs(dy) * 0.999) {
+-                uy = f32(y);
++                uy = select(f32(y), py, squeezed);
+             }
+             let cx = f32(x);
+             let cy = f32(y);
+@@ -1757,7 +1765,10 @@ fn shade_at(p: u32, setups: u32, mips: u32, x: i32, y: i32, k: u32, px: f32, py:
+                 let ax = ceil(min(x0, x0 + dx));
+                 let ay = ceil(min(y0, y0 + dy));
+                 ux = clamp(ux, ax, max(ax, ceil(max(x0, x0 + dx)) - 1.0));
+-                uy = clamp(uy, ay, max(ay, ceil(max(y0, y0 + dy)) - 1.0));
++                let bottom = max(ay, ceil(max(y0, y0 + dy)) - 1.0);
++                var last = bottom;
++                if (squeezed) { last = max(bottom, min(bottom + 1.0 - 1.0 / f32(SCALE), y0 + dy * (floor(dv) - 0.05) / dv)); }
++                uy = clamp(uy, ay, last);
+             }
+             var tx = 0.0;
+             var ty = 0.0;
+diff --git a/tests/squeezed_art.cpp b/tests/squeezed_art.cpp
+new file mode 100644
+index 0000000..fa52b7a
+--- /dev/null
++++ b/tests/squeezed_art.cpp
+@@ -0,0 +1,98 @@
++// PS2_SQUEEZED_ART with made-up drawing: a game that draws 224 lines for every field squeezes a sign of 16 texture lines into 8 lines of the field, without filtering.
++// On the console a field shows every other line of the sign. At a higher inner resolution (PS2_SCALE=2, 3 or 4) every field has to show all of them, in their order,
++// and never the texels behind the sign. At 1x, without the setting, and for art of its own size nothing changes. No game data; needs a graphics card or Mesa's driver for
++// the processor.
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <string>
++#include <vector>
++
++#include "gs/gs.hpp"
++
++using namespace ps2;
++
++namespace {
++int g_checks = 0, g_failed = 0;
++void check(bool good, const std::string &what) {
++    ++g_checks, g_failed += !good;
++    std::printf("  [%s] %s\n", good ? "ok" : "FAIL", what.c_str());
++}
++constexpr std::uint32_t kPicture = 0xA00, kSign = 0x2800;
++constexpr int kBehind = 250, kBack = 4;  // the red of the texels behind the sign, and of the empty picture
++void frame(std::uint32_t block, std::uint32_t width) { gs::write(0x4C, block / 32 | static_cast<std::uint64_t>(width) << 16); }
++void corner(int x, int y, int u, int v) {  // sixteenths
++    gs::write(0x03, static_cast<std::uint64_t>(u) | static_cast<std::uint64_t>(v) << 16);
++    gs::write(0x05, static_cast<std::uint64_t>(x) | static_cast<std::uint64_t>(y) << 16);
++}
++void box(int y0, int y1, int width, int red) {
++    gs::write(0x00, 6), gs::write(0x01, static_cast<std::uint32_t>(red) | 0x80000000u);
++    corner(0, y0 * 16, 0, 0), corner(width * 16, y1 * 16, 0, 0);
++}
++int texel(int v) { return v < 16 ? 20 + 10 * v : kBehind; }
++// A sign of 16 lines at line `y` (sixteenths) of the picture, drawn into `lines` lines; the red of every line of the inner resolution from line 30 to 60
++std::vector<int> sign(int y, int lines, std::uint32_t &scale) {
++    frame(kSign, 1), gs::write(0x40, 63ull << 16 | 63ull << 48);
++    for (int v = 0; v < 32; ++v) box(v, v + 1, 64, texel(v));
++    frame(kPicture, 10), gs::write(0x40, 639ull << 16 | 223ull << 48);
++    box(0, 224, 640, kBack);
++    gs::write(0x3F, 0);
++    gs::write(0x06, kSign | 1ull << 14 | 6ull << 26 | 6ull << 30 | 1ull << 34 | 1ull << 35), gs::write(0x14, 0);  // 64x64, as it is, nearest
++    gs::write(0x08, 0), gs::write(0x00, 6 | 0x10 | 0x100);
++    corner(300 * 16, y, 0, 0), corner(332 * 16, y + lines * 16, 32 * 16 + 1, 16 * 16 + 1);  // a sixteenth more than the sign, as the game has it
++    gs::write_privileged(0x12000000, 0xFF22), gs::write_privileged(0x12000020, 1);
++    gs::write_privileged(0x12000090, kPicture / 32 | 10ull << 9);
++    gs::write_privileged(0x120000A0, 0x27C | 0x32ull << 12 | 3ull << 23 | (640ull * 4 - 1) << 32 | 223ull << 44);
++    std::vector<std::uint32_t> rgba;
++    std::uint32_t w = 0, h = 0;
++    std::vector<int> out;
++    if (!gs::display(rgba, w, h) || w < 640) return out;
++    scale = w / 640;
++    for (std::uint32_t row = 30 * scale; row < 60 * scale && row < h; ++row) out.push_back(static_cast<int>(rgba[row * w + 310 * scale] & 255u));
++    return out;
++}
++struct Seen {
++    int lines = 0, rows = 0;
++    bool order = true, behind = false;
++};
++Seen seen(const std::vector<int> &column) {
++    Seen s;
++    int last = -1;
++    for (const int red : column) {
++        if (red == kBack) continue;
++        ++s.rows;
++        if (red == kBehind) { s.behind = true; continue; }
++        const int v = (red - 20) / 10;
++        if (v < last || texel(v) != red) s.order = false;
++        s.lines += v != last, last = v;
++    }
++    return s;
++}
++std::string text(const std::vector<int> &column) {
++    std::string t;
++    for (const int red : column) if (red != kBack) t += " " + (red == kBehind ? std::string("behind") : std::to_string((red - 20) / 10));
++    return t;
++}
++}  // namespace
++
++int main() {
++    const bool on = std::getenv("PS2_SQUEEZED_ART") && std::strcmp(std::getenv("PS2_SQUEEZED_ART"), "1") == 0;
++    gs::reset();
++    gs::write(0x1A, 1), gs::write(0x18, 0), gs::write(0x47, 1ull << 16 | 1ull << 17), gs::write(0x4E, 1ull << 32 | 0x30ull << 24), gs::write(0x46, 1), gs::write(0x45, 0);
++    std::uint32_t scale = 1;
++    // where the two fields of the game put it, and a few places between
++    for (const int y : {40 * 16, 40 * 16 + 1, 40 * 16 + 7, 40 * 16 + 8, 40 * 16 + 9}) {
++        const std::vector<int> column = sign(y, 8, scale);
++        const Seen s = seen(column);
++        const std::string where = "the sign at line " + std::to_string(y / 16.0).substr(0, 5) + " at " + std::to_string(scale) + "x:" + text(column);
++        check(s.rows == 8 * static_cast<int>(scale), "as high as on the console, " + where);
++        check(s.order && !s.behind, "its own lines in their order, nothing from behind it");
++        if (on && scale > 1) check(s.lines >= 15, std::to_string(s.lines) + " of its 16 lines in one field");
++        else check(s.lines <= 8, std::to_string(s.lines) + " of its 16 lines in one field, as on the console");
++    }
++    const std::vector<int> column = sign(40 * 16, 16, scale);
++    const Seen own = seen(column);
++    check(own.rows == 16 * static_cast<int>(scale) && own.lines == 16 && own.order && !own.behind, "a sign of its own size has each line once:" + text(column));
++    std::printf("squeezed art test at %ux: %d checks, %d failed\n", scale, g_checks, g_failed);
++    return g_failed != 0;
++}

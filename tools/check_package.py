@@ -109,11 +109,15 @@ def main():
             print(f"Package: {name}: exit {code}", *(seen if extra else [line for line in seen if "adapter" in line or " on " in line or "software renderer" in line]), sep="\n  ")
             if not extra and (code or "[peek] 00101000: 00005AA5" not in text):
                 raise SystemExit(f"{name}: exit {code}\n{text[-4000:]}")
-        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2startsettingstest", "ps2wheelpagetest", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2vuroundtest", "ps2vucleanuptest"], check=True)
+        subprocess.run(["cmake", "--build", work / "build", "-j", str(args.jobs), "--target", "ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2startsettingstest", "ps2wheelpagetest", "ps2squeezedarttest", "ps2padtest", "ps2fieldmotiontest", "ps2startsdltest", "ps2frameclocktest", "ps2uploadtest", "ps2vuroundtest", "ps2vucleanuptest"], check=True)
         for test in ("ps2displaysettingstest", "ps2exitcompilerstest", "ps2secondpartstest", "ps2discbesidetest", "ps2autoscaletest", "ps2startsettingstest", "ps2wheelpagetest"):
             subprocess.run([work / f"build/{test}{desktop.EXE}"], cwd=work, check=True, timeout=120)
         subprocess.run([work / f"build/ps2discbesidetest{desktop.EXE}", "late"], cwd=work, check=True, timeout=240)  # as on a busy computer
         subprocess.run([work / ("build/ps2fieldmotiontest" + desktop.EXE)], cwd=work, check=True, timeout=120)
+        # at these scales where there is a graphics card or a driver that stands in for one, else at 1x with the software renderer; the last line says which
+        drawn = dict(env, PS2_GS="gpu", PS2_AUTO_SCALE="0", PS2_GPU_SOFTWARE_ADAPTER="1")
+        for scale, art in (("1", "1"), ("2", "1"), ("3", "1"), ("2", "0")):
+            subprocess.run([work / ("build/ps2squeezedarttest" + desktop.EXE)], cwd=work, check=True, timeout=300, env=dict(drawn, PS2_SCALE=scale, PS2_SQUEEZED_ART=art))
         subprocess.run([work / ("build/ps2startsdltest" + desktop.EXE)], cwd=work, check=True, timeout=120)
         subprocess.run([work / ("build/ps2frameclocktest" + desktop.EXE)], cwd=work, check=True, timeout=120)
         subprocess.run([work / ("build/ps2uploadtest" + desktop.EXE)], cwd=work, check=True, timeout=120)

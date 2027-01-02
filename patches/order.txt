@@ -133,3 +133,5 @@ disc-beside.patch
 auto-compiling.patch
 wheel-page.patch
 auto-by-default.patch
+field-motion-ultra.patch
+squeezed-art.patch
