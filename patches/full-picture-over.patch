@@ -25,7 +25,7 @@ index d748061..c5f33e7 100644
      target_include_directories(ps2squeezedarttest PRIVATE runtime/src)
      target_link_libraries(ps2squeezedarttest PRIVATE ps2runtime)
 diff --git a/runtime/src/gs/gs.cpp b/runtime/src/gs/gs.cpp
-index 11d6fdc..f656a2b 100644
+index 11d6fdc..dcd0133 100644
 --- a/runtime/src/gs/gs.cpp
 +++ b/runtime/src/gs/gs.cpp
 @@ -30,6 +30,7 @@
@@ -71,7 +71,7 @@ index 11d6fdc..f656a2b 100644
  #endif
      if (!cpu_raster() || !test_draws_now()) return;
      g_full_pixels.resize(static_cast<std::size_t>(f.width) * f.height);
-@@ -847,8 +855,29 @@ static void full_found(FullPicture::Found found) {
+@@ -847,13 +855,35 @@ static void full_found(FullPicture::Found found) {
          }
  }
  
@@ -101,7 +101,13 @@ index 11d6fdc..f656a2b 100644
      full_found(FullPicture::Found::gone);
  }
  
-@@ -864,6 +893,11 @@ static void full_shown(const DisplayRegs &r) {
+ static void full_shown(const DisplayRegs &r) {
+     if (const bool on = FullPicture::on() && full_picture_wanted().load(std::memory_order_relaxed); on != g_full_on) {
++        if (!on && g_tall_on) g_tall_picture.needed(g_state, g_setup_generation, 0, true, full_emit, full_keep);  // the step into the field that was held back
+         g_full_on = on;
+         if (!on) full_forget();
+         std::fprintf(stderr, "[gs] full picture %s from now on\n", on ? "on" : "off");
+@@ -864,6 +894,11 @@ static void full_shown(const DisplayRegs &r) {
      const std::uint32_t magh = (static_cast<std::uint32_t>(disp >> 23) & 0xFu) + 1;
      g_full_picture.shown((r.pmode & 3u) && (r.smode2 & 3u) == 3u, (static_cast<std::uint32_t>(fb) & 0x1FFu) * 32, static_cast<std::uint32_t>(fb >> 9) & 0x3Fu,
                           ((static_cast<std::uint32_t>(disp >> 32) & 0xFFFu) + 1) / magh, display_height(disp, r.smode2));
@@ -113,7 +119,7 @@ index 11d6fdc..f656a2b 100644
  }
  
  // Inlined into the PACKED run (write_packed_run): as a call of its own it cost the ship about 0.15 ms of the drawing thread a frame.
-@@ -873,8 +907,12 @@ static void full_shown(const DisplayRegs &r) {
+@@ -873,8 +908,12 @@ static void full_shown(const DisplayRegs &r) {
      const int needed = prim == 0 ? 1 : (prim == 1 || prim == 2 || prim == 6) ? 2 : prim == 7 ? 1 : 3;
      if (s.count < needed) return;
      if (draw) {
@@ -128,7 +134,7 @@ index 11d6fdc..f656a2b 100644
              if (cpu_raster() && test_draws_now()) raster::draw(s, s.queue, needed);
  #ifdef PS2_GPU
              if (gpu_on()) gpu::draw(s, s.queue, needed);
-@@ -1012,7 +1050,11 @@ void write(std::uint32_t reg, std::uint64_t value) {
+@@ -1012,7 +1051,11 @@ void write(std::uint32_t reg, std::uint64_t value) {
          }
          trace::transfer(s, value);
          s.trxdir = value;
@@ -141,7 +147,7 @@ index 11d6fdc..f656a2b 100644
          g_transfer = Transfer{};
          g_carried = 0;
  #ifdef PS2_GPU
-@@ -1974,10 +2016,10 @@ bool display(const DisplayRegs &r, std::vector<std::uint32_t> &rgba, std::uint32
+@@ -1974,10 +2017,10 @@ bool display(const DisplayRegs &r, std::vector<std::uint32_t> &rgba, std::uint32
          if (compare) g_gpu_frame.clear(), gpu::display(src, g_gpu_frame, gw, gh);
      }
  #endif
@@ -154,7 +160,7 @@ index 11d6fdc..f656a2b 100644
          return true;
      }
      rgba.resize(static_cast<std::size_t>(width) * height);
-@@ -2352,6 +2394,10 @@ std::string g_state_error;
+@@ -2352,6 +2395,10 @@ std::string g_state_error;
  void render_state(ps2::state::Stream &s) {
      flush_and_wait();
      if (s.loading()) full_forget();
@@ -167,7 +173,7 @@ index 11d6fdc..f656a2b 100644
          // copies kept to answer the next read (and the ranges that are read a frame late) start again, as in a program that was
 diff --git a/runtime/src/gs/tall_picture.hpp b/runtime/src/gs/tall_picture.hpp
 new file mode 100644
-index 0000000..2f72fff
+index 0000000..f1ce55f
 --- /dev/null
 +++ b/runtime/src/gs/tall_picture.hpp
 @@ -0,0 +1,343 @@
@@ -278,7 +284,7 @@ index 0000000..2f72fff
 +    }
 +
 +    void forget() {
-+        stage_ = Stage::idle, where_ = Where::elsewhere, seen_ = ~seen_, proof_ = 0, watching_ = false, lift_ = 0, kept_ = false;
++        stage_ = Stage::idle, where_ = Where::elsewhere, seen_ = ~seen_, proof_ = 0, watching_ = false, lift_ = 0, pause_ = 0, kept_ = false;
 +        held_.clear();
 +        moved_[0] = moved_[1] = Moved{};
 +    }
@@ -516,10 +522,10 @@ index 0000000..2f72fff
 +}
 diff --git a/tests/tall_picture.cpp b/tests/tall_picture.cpp
 new file mode 100644
-index 0000000..8f5c28a
+index 0000000..9b782f5
 --- /dev/null
 +++ b/tests/tall_picture.cpp
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,187 @@
 +// PS2_FULL_PICTURE_OVER (gs/tall_picture.hpp) with a made-up game: it draws 448 lines, every other picture half a line higher, shrinks them into one of two fields of 224 lines
 +// and draws a sign and a line over the field. The window has to show the whole picture with the sign on it, the same in following pictures, and the field buffer has to hold
 +// the same, shrunk. A game that does not clear its picture, or draws a body with depth over the field, has to look as without the setting. No game data. Runs with the
@@ -532,6 +538,7 @@ index 0000000..8f5c28a
 +#include <vector>
 +
 +#include "gs/gs.hpp"
++#include "ps2/system.hpp"
 +
 +using namespace ps2;
 +
@@ -600,12 +607,22 @@ index 0000000..8f5c28a
 +    if (gs::display(s.rgba, s.w, s.h) && s.w) s.scale = s.w / 512;
 +    return s;
 +}
-+bool is_field(const Seen &s) {  // lines of the scene that lie in one line of the field are one
++// A field has one of two lines of the sign, at every inner resolution; the whole picture has all 16
++bool is_field(const Seen &s) {
 +    if (s.rgba.empty()) return false;
-+    const int n = static_cast<int>(s.scale);
-+    int mixed = 0;
-+    for (int y = 20; y < 200; ++y) mixed += std::abs(s.red(50, (y * 2) * n) - scene(y * 2)) > 1 || std::abs(s.red(50, (y * 2 + 1) * n) - scene(y * 2 + 1)) > 1;
-+    return mixed > 150;
++    int lines = 0;
++    for (int v = 0; v < 16; ++v) {
++        bool there = false;
++        for (std::uint32_t row = 78 * s.scale; row < 100 * s.scale; ++row) there |= s.red(110, static_cast<int>(row)) == sign(v);
++        lines += there;
++    }
++    return lines >= 7 && lines <= 9;
++}
++std::size_t differ(const Seen &a, const Seen &b) {
++    if (a.rgba.size() != b.rgba.size()) return ~std::size_t{0};
++    std::size_t n = 0;
++    for (std::size_t i = 0; i < a.rgba.size(); ++i) n += a.rgba[i] != b.rgba[i];
++    return n;
 +}
 +}  // namespace
 +
@@ -663,20 +680,36 @@ index 0000000..8f5c28a
 +    shown(kField[0]), shown(kField[1]);
 +    now = run(6, {});
 +    whole(now, "after that");
++    // What does not fit has to look exactly as without the setting, from its second picture on. An even number of pictures each time, for the same one of the two fields.
++    const auto without = [&](const Game &game) {
++        ps2::set_full_picture(false);
++        const Seen s = run(4, game);
++        ps2::set_full_picture(true);
++        run(6, {});
++        return s;
++    };
++    const auto same = [&](const Seen &s, const Seen &as, const std::string &what) {
++        const std::size_t d = differ(s, as);
++        check(is_field(as) && d == 0, what + ": the field is shown, as without the setting, " + std::to_string(d) + " pixels differ");
++    };
 +    Game game;
 +    game.body = true;
-+    now = run(3, game);
-+    check(is_field(now), "a body with depth over the field: the field is shown");
-+    check((now.rgba[static_cast<std::size_t>(195 * k) * now.w + 160 * static_cast<std::size_t>(k)] >> 16 & 255u) == 255u, "with the body on it");
-+    whole(run(140, {}), "a while later");
++    Seen as = without(game);
++    whole(shown(kField[(n - 1) & 1]), "before a body");
++    now = run(1, game);
++    const auto body = [&](const Seen &s) { return (s.rgba[static_cast<std::size_t>(195 * k) * s.w + 160 * static_cast<std::size_t>(k)] >> 16 & 255u) == 255u; };
++    check(body(now), "the first picture with a body with depth over the field has the body");
++    same(run(3, game), as, "a body with depth");
++    check(is_field(run(6, {})), "the field stays for a while");
++    for (int i = 0; i < 130; ++i) gs::present();  // pictures of the display go by
++    whole(run(6, {}), "a while later");
 +    game = {}, game.clears = false;
-+    run(2, game);
-+    now = run(4, game);
-+    check(is_field(now), "a game that does not clear its picture: the field is shown");
++    as = without(game);
++    same(run(4, game), as, "a game that does not clear its picture");
 +    whole(run(6, {}), "and when it clears it again");
 +    game = {}, game.reads = true;
-+    now = run(6, game);
-+    check(is_field(now), "a game that reads the picture afterwards: the field is shown");
++    as = without(game);
++    same(run(4, game), as, "a game that reads the picture afterwards");
 +    std::printf("tall picture test at %ux: %d checks, %d failed\n", now.scale, g_checks, g_failed);
 +    return g_failed != 0;
 +}
